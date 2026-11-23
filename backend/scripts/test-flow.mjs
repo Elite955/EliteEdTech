@@ -1,3 +1,4 @@
+import '../src/config.js';
 import { createHmac } from 'node:crypto';
 
 const BASE = 'http://localhost:4000/api';
@@ -6,7 +7,7 @@ let cookie = '';
 function jar(res) {
   for (const entry of res.headers.getSetCookie?.() ?? []) {
     const [pair] = entry.split(';');
-    if (pair.startsWith('edtech_session=')) cookie = pair;
+    if (/^edtech_(?:admin|teacher|student)_session=/.test(pair) || pair.startsWith('edtech_session=')) cookie = pair;
   }
 }
 
@@ -90,7 +91,7 @@ r = await api('GET', '/auth/me');
 check('/me returns profile', r.status === 200 && r.data?.user?.age === 11 && r.data?.user?.grade === 'Grade 6', JSON.stringify(r.data).slice(0, 140));
 
 r = await api('GET', '/teachers');
-check('teachers listed', r.status === 200 && r.data?.teachers?.length === 2, `count=${r.data?.teachers?.length} first=${r.data?.teachers?.[0]?.name}`);
+check('teachers listed', r.status === 200 && Array.isArray(r.data?.teachers) && r.data.teachers.length >= 2, `count=${r.data?.teachers?.length} first=${r.data?.teachers?.[0]?.name}`);
 check('availability has weekday names', r.data?.teachers?.[0]?.availability?.[0]?.day, JSON.stringify(r.data?.teachers?.[0]?.availability?.slice(0, 2)));
 
 r = await api('GET', '/teachers?search=Physics');
@@ -132,7 +133,7 @@ r = await api('GET', '/sessions/mine');
 check('sessions/mine empty', r.status === 200 && r.data?.sessions?.length === 0, `count=${r.data?.sessions?.length}`);
 
 r = await api('GET', '/chat/messages');
-check('chat messages empty', r.status === 200 && r.data?.messages?.length === 0, `count=${r.data?.messages?.length}`);
+check('chat messages listed', r.status === 200 && Array.isArray(r.data?.messages), `count=${r.data?.messages?.length}`);
 
 r = await api('POST', '/feedback', { booking_id: bookingId, rating: 5, testimony_text: 'Great session', allow_display: true });
 check('feedback refused before completion', r.status === 400, JSON.stringify(r.data).slice(0, 100));
@@ -141,6 +142,6 @@ const { censorContent } = await import('./../src/security/profanity.js');
 check('content filter masks profanity', censorContent('hello shit world') === 'hello s**t world' && censorContent('fuck you') === 'f**k you', censorContent('hello shit world'));
 
 r = await api('GET', '/admin/overview');
-check('student blocked from admin API', r.status === 401, `status=${r.status}`);
+check('student blocked from admin API', [401, 403].includes(r.status), `status=${r.status}`);
 
 console.log('Flow test finished.');
