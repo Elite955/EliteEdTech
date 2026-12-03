@@ -2415,3 +2415,83 @@ body {
     clip-path: none;
   }
 }
+
+.masthead-nav .masthead-why-link {
+  gap: 9px;
+  padding: 9px 17px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #f2d58a !important;
+  filter: none;
+  box-shadow: 0 1px 6px color-mix(in srgb, #ffd25a 10%, transparent);
+  font-weight: 700;
+  scale: 1;
+  animation: why-us-attention 3s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  transition: transform 180ms ease, color 180ms ease, box-shadow 180ms ease;
+}
+
+.masthead-nav .masthead-why-link::after {
+  display: none;
+}
+
+.masthead-nav .masthead-why-link .nav-ico {
+  width: 16px;
+  height: 16px;
+  opacity: 0.9;
+}
+
+.why-us-arrow {
+  font-size: 1.05rem;
+  line-height: 1;
+  transition: transform 180ms ease;
+}
+
+.masthead-nav .masthead-why-link:hover {
+  animation-play-state: paused;
+  transform: translateY(-2px);
+  color: #fff2c6 !important;
+  box-shadow: 0 2px 10px color-mix(in srgb, #ffd25a 14%, transparent);
+}
+
+.masthead-nav .masthead-why-link:focus-visible {
+  animation-play-state: paused;
+  transform: translateY(-2px);
+  color: #fff2c6 !important;
+  outline: 3px solid var(--night-ink);
+  outline-offset: 3px;
+}
+
+.masthead-nav .masthead-why-link:hover .why-us-arrow {
+  transform: translateX(3px);
+}
+
+.masthead-nav .masthead-why-link:active {
+  transform: translateY(0);
+}
+
+@keyframes why-us-attention {
+  0%, 100% {
+    scale: 1;
+  }
+  50% {
+    scale: 1.06;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .masthead-nav .masthead-why-link {
+    animation: none;
+    scale: 1;
+    transition: none;
+  }
+
+  .masthead-nav .masthead-why-link:hover,
+  .masthead-nav .masthead-why-link:focus-visible {
+    transform: none;
+  }
+
+  .masthead-nav .masthead-why-link .why-us-arrow {
+    transition: none;
+  }
+}
