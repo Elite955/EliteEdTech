@@ -63,7 +63,7 @@ export default function Dashboard() {
       <p className="page-sub">Welcome back — here is where your learning stands.</p>
       {error && <div className="alert error">{error}</div>}
 
-      <div className="cards">
+      <div className="cards stats">
         <div className="card stat">
           <div className="num">{pending}</div>
           <div className="lbl">Pending teacher approval</div>

@@ -476,6 +476,39 @@ code, .mono { font-family: var(--font-mono); }
   gap: 16px;
 }
 
+/* Dashboard summary: exactly three balanced cards, no empty fourth track. */
+.cards.stats {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 28px;
+}
+
+.cards.stats .card.stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: 100%;
+}
+
+.cards.stats .stat > a,
+.cards.stats .stat > .link-button {
+  margin-top: auto;
+  padding-top: 14px;
+}
+
+@media (max-width: 900px) {
+  .cards.stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+  }
+}
+
+@media (max-width: 560px) {
+  .cards.stats {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+}
+
 .card {
   background: var(--paper-2);
   border: 1px solid var(--line);
