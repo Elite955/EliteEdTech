@@ -53,7 +53,7 @@ for (const portal of portals) {
 if (process.env.DATABASE_URL && process.env.SKIP_DB_MIGRATE !== 'true') {
   run(['run', 'db:migrate'], path.join(root, 'backend'));
 } else {
-  console.log('\nSkipping database migration (set DATABASE_URL, or leave SKIP_DB_MIGRATE unset).');
+  console.log('\nSkipping database migration (no DATABASE_URL, or SKIP_DB_MIGRATE=true).');
 }
 
 for (const { name } of portals) {
