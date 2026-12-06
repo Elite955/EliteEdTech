@@ -17,6 +17,9 @@ const ActiveSessionsPage = lazy(() => import('./pages/ActiveSessionsPage').then(
 const ModulePage = lazy(() => import('./pages/ModulePage').then(({ ModulePage }) => ({ default: ModulePage })))
 const ChatMonitor = lazy(() => import('./pages/ChatMonitor').then(({ ChatMonitor }) => ({ default: ChatMonitor })))
 
+// Keep the router aware of Vite's base path so /admin/ works on Hostinger.
+const routerBasename = import.meta.env.BASE_URL.replace(/\/$/, '') || undefined
+
 function ProtectedRoutes() {
   const { user, loading } = useAuth()
   if (loading) return <PageLoader label="Checking your account session…" fullScreen />
@@ -43,7 +46,7 @@ function RoleRoutes() {
 
 function App() {
   return (
-    <BrowserRouter>
+    <BrowserRouter basename={routerBasename}>
       <AuthProvider>
         <Suspense fallback={<PageLoader label="Opening the admin console…" fullScreen />}>
           <Routes>

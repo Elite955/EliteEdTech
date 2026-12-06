@@ -89,7 +89,7 @@ export function LoginPage() {
       <div className="w-full max-w-md">
         <div className="auth-card bg-white rounded-2xl shadow-sm border border-slate-200 p-8">
           <div className="auth-brand">
-            <span className="auth-brand-name"><img className="auth-brand-logo" src="/elite-logo-md.png" alt="Elite" /><small>teacher portal</small></span>
+            <span className="auth-brand-name"><img className="auth-brand-logo" src={`${import.meta.env.BASE_URL}elite-logo-md.png`} alt="Elite" /><small>teacher portal</small></span>
           </div>
           <h1 className="auth-title">{title}</h1>
           <p className="auth-sub">{subtitle}</p>

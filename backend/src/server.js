@@ -1,5 +1,8 @@
 import './config.js';
 import http from 'node:http';
+import { existsSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import express from 'express';
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
@@ -26,10 +29,12 @@ if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
 
 const app = express();
 const server = http.createServer(app);
+const trimOrigin = (value) => value?.replace(/\/$/, '');
 const allowedOrigins = [...new Set([
-  process.env.ADMIN_ORIGIN,
-  process.env.TEACHER_ORIGIN,
-  process.env.STUDENT_ORIGIN,
+  trimOrigin(process.env.PUBLIC_ORIGIN),
+  trimOrigin(process.env.ADMIN_ORIGIN),
+  trimOrigin(process.env.TEACHER_ORIGIN),
+  trimOrigin(process.env.STUDENT_ORIGIN),
   'http://localhost:5173',
   'http://localhost:5174',
   'http://localhost:5175',
@@ -43,7 +48,28 @@ const io = new SocketServer(server, {
 });
 
 app.set('trust proxy', process.env.NODE_ENV === 'production' ? 1 : false);
-app.use(helmet());
+// The browser now loads Razorpay Checkout and the Jitsi external API from the
+// same origin that serves the portals, so the CSP must allow those providers.
+app.use(helmet({
+  contentSecurityPolicy: {
+    directives: {
+      defaultSrc: ["'self'"],
+      baseUri: ["'self'"],
+      connectSrc: ["'self'", 'https:', 'wss:'],
+      fontSrc: ["'self'", 'https://fonts.gstatic.com', 'data:'],
+      formAction: ["'self'"],
+      frameAncestors: ["'self'"],
+      frameSrc: ["'self'", 'https://meet.jit.si', 'https://*.8x8.vc', 'https://*.razorpay.com'],
+      imgSrc: ["'self'", 'data:', 'blob:', 'https:'],
+      mediaSrc: ["'self'", 'data:', 'blob:'],
+      objectSrc: ["'none'"],
+      scriptSrc: ["'self'", 'https://meet.jit.si', 'https://*.8x8.vc', 'https://*.razorpay.com'],
+      styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+      workerSrc: ["'self'", 'blob:'],
+      upgradeInsecureRequests: null,
+    },
+  },
+}));
 app.use(cors({ origin: corsOrigin, credentials: true }));
 app.use('/api/payments/webhook', express.raw({ type: 'application/json', limit: '256kb' }));
 app.use(express.json({ limit: '1mb' }));
@@ -77,7 +103,59 @@ app.use('/api/admin', adminRouter);
 app.use('/api', studentRouter);
 app.use('/api/teacher', teacherRouter);
 
-app.use((_req, res) => res.status(404).json({ error: 'API route not found.' }));
+app.use('/api', (_req, res) => res.status(404).json({ error: 'API route not found.' }));
+
+// Hostinger deployment: one Node app serves the marketing site and the three
+// portals from subfolders, so the API and Socket.IO stay same-origin.
+const moduleDir = path.dirname(fileURLToPath(import.meta.url));
+const distPath = (appName) => path.resolve(moduleDir, '../../', appName, 'dist');
+const staticOptions = {
+  index: false,
+  maxAge: '1h',
+  setHeaders(res, filePath) {
+    if (filePath.endsWith('index.html')) {
+      res.setHeader('Cache-Control', 'no-cache');
+    } else if (filePath.includes(`${path.sep}assets${path.sep}`)) {
+      res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    }
+  },
+};
+
+const portalMounts = [
+  { mount: '/student', appName: 'student' },
+  { mount: '/teacher', appName: 'teacher' },
+  { mount: '/admin', appName: 'admin' },
+];
+
+for (const { mount, appName } of portalMounts) {
+  const directory = distPath(appName);
+  if (!existsSync(directory)) {
+    console.warn(`${appName} build not found at ${directory}; that portal will not be served.`);
+    continue;
+  }
+
+  app.use(mount, express.static(directory, staticOptions));
+  app.use(mount, (req, res, next) => {
+    if (req.method !== 'GET' && req.method !== 'HEAD') return next();
+    if (path.extname(req.path)) return next();
+    return res.sendFile(path.join(directory, 'index.html'));
+  });
+}
+
+const homeDirectory = distPath('home');
+if (existsSync(homeDirectory)) {
+  app.use(express.static(homeDirectory, staticOptions));
+  app.use((req, res, next) => {
+    if (req.method !== 'GET' && req.method !== 'HEAD') return next();
+    if (req.path === '/api' || req.path.startsWith('/api/') || req.path.startsWith('/socket.io')) return next();
+    if (path.extname(req.path)) return next();
+    return res.sendFile(path.join(homeDirectory, 'index.html'));
+  });
+} else {
+  console.warn(`home build not found at ${homeDirectory}; only the API will be served.`);
+}
+
+app.use((_req, res) => res.status(404).send('Not found'));
 app.use((error, _req, res, _next) => {
   console.error('API request failed:', error.message);
   const status = Number.isInteger(error.status) && error.status >= 400 && error.status < 500 ? error.status : 500;
@@ -252,8 +330,8 @@ io.on('connection', (socket) => {
 });
 
 const port = Number(process.env.PORT || process.env.API_PORT || 4000);
-server.listen(port, () => {
-  console.log(`Elite admin API listening on http://localhost:${port}`);
+server.listen(port, '0.0.0.0', () => {
+  console.log(`ELITE app listening on http://0.0.0.0:${port}`);
 });
 
 async function shutdown() {

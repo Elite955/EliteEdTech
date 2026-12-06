@@ -16,6 +16,9 @@ const FeedbackPage = lazy(() => import('./pages/FeedbackPage').then(({ FeedbackP
 const ConductClassPage = lazy(() => import('./pages/ConductClassPage').then(({ ConductClassPage }) => ({ default: ConductClassPage })))
 const WhiteboardOnlyPage = lazy(() => import('./pages/WhiteboardOnlyPage').then(({ WhiteboardOnlyPage }) => ({ default: WhiteboardOnlyPage })))
 
+// Keep the router aware of Vite's base path so /teacher/ works on Hostinger.
+const routerBasename = import.meta.env.BASE_URL.replace(/\/$/, '') || undefined
+
 function ProtectedRoutes() {
   const { user, loading } = useAuth()
   if (loading) return <PageLoader label="Checking your session…" fullScreen />
@@ -37,7 +40,7 @@ function ProtectedRoutes() {
 
 export default function App() {
   return (
-    <BrowserRouter>
+    <BrowserRouter basename={routerBasename}>
       <AuthProvider>
         <Suspense fallback={<PageLoader label="Opening the teacher portal…" fullScreen />}>
           <Routes>

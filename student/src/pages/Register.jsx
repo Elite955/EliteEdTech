@@ -51,7 +51,7 @@ export default function Register() {
     <div className="auth-wrap">
       <div className="card form-card">
         <div className="auth-brand">
-          <span className="auth-brand-name"><img className="auth-brand-logo" src="/elite-logo-md.png" alt="Elite" /><small>student portal</small></span>
+          <span className="auth-brand-name"><img className="auth-brand-logo" src={`${import.meta.env.BASE_URL}elite-logo-md.png`} alt="Elite" /><small>student portal</small></span>
         </div>
         <h1>Create your account</h1>
         <p className="page-sub">Join ELITE and book your first one-to-one lesson.</p>

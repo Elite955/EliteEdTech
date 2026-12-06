@@ -8,9 +8,13 @@ import './styles.css'
 
 installUiSounds()
 
+// Vite sets BASE_URL from --base. On Hostinger the portal is mounted at
+// /student/, while local dev and the old Vercel setup keep it at /.
+const routerBasename = import.meta.env.BASE_URL.replace(/\/$/, '') || undefined
+
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
-    <BrowserRouter>
+    <BrowserRouter basename={routerBasename}>
       <AuthProvider>
         <App />
       </AuthProvider>

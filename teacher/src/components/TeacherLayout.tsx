@@ -110,7 +110,7 @@ export function TeacherLayout() {
     <div className={`teacher-shell${collapsed ? ' is-collapsed' : ''}`}>
       <aside className="sidebar" id="teacher-sidebar">
         <div className="sidebar-brand">
-          <img className="brand-logo-img" src="/elite-logo-sm.png" alt="Elite" />
+          <img className="brand-logo-img" src={`${import.meta.env.BASE_URL}elite-logo-sm.png`} alt="Elite" />
           <button
             type="button"
             className="sidebar-collapse icon-button"

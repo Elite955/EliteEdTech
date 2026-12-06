@@ -28,7 +28,7 @@ export default function EliteLoader({ label = 'Loading' }: { label?: string }) {
   return (
     <div className="elite-loader" role="status" aria-live="polite" aria-label={label}>
       <div className="elite-loader-logo">
-        <img className="elite-loader-logo-img" src="/elite-logo-lg.png" alt="Elite" />
+        <img className="elite-loader-logo-img" src={`${import.meta.env.BASE_URL}elite-logo-lg.png`} alt="Elite" />
       </div>
       <div className="elite-loader-progress">
         <div className="elite-loader-progress-fill" style={{ width: `${progress}%` }} />

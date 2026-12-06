@@ -92,7 +92,8 @@ Backend variables are read from the root `.env` by `backend/src/config.js`.
 | `JITSI_TEST_MODE` | Enables public `meet.jit.si` test rooms in dev/test |
 | `GOOGLE_MEET_CLIENT_ID`, `GOOGLE_MEET_CLIENT_SECRET`, `GOOGLE_MEET_REFRESH_TOKEN`, `GOOGLE_MEET_TEST_MODE` | Google Meet OAuth |
 
-Frontend variables can be set in each app's `.env.local` or in Vercel project settings:
+Frontend variables can be set in each app's `.env.local` when running the Vite
+dev servers. The Hostinger build sets them automatically:
 
 | Variable | Purpose |
 |---|---|
@@ -100,6 +101,7 @@ Frontend variables can be set in each app's `.env.local` or in Vercel project se
 | `VITE_SOCKET_URL` | Socket.IO origin, e.g. `wss://api.example.com`; leave empty for Vite proxy |
 | `VITE_STUDENT_PORTAL_URL` | Student portal origin used by the home/teacher/admin apps |
 | `VITE_TEACHER_PORTAL_URL` | Teacher portal origin used by the home/student/admin apps |
+| `VITE_ADMIN_PORTAL_URL` | Admin console origin used by the student/teacher apps |
 
 ## Main flows
 
@@ -133,7 +135,31 @@ Frontend variables can be set in each app's `.env.local` or in Vercel project se
 
 Admin roles are seeded as Super Admin, Operations Admin, Finance Admin, Support Admin, and Moderator. Permissions are checked server-side. The console includes dashboards, user directories, active sessions, roles/permissions, meeting checks, test notification tools, Razorpay test refunds, bank-transfer recording, reports, and module records.
 
-## Vercel deployment
+## Hostinger deployment (current)
+
+The repo now deploys as **one Hostinger Node.js Web App on a single domain**.
+`npm run build` installs the backend and all four frontends, builds the Vite
+apps with their subfolder base paths, and the Express server serves:
+
+| URL | App |
+|---|---|
+| `/` | Marketing home |
+| `/student/` | Student portal |
+| `/teacher/` | Teacher portal |
+| `/admin/` | Admin console |
+| `/api`, `/socket.io` | Backend |
+
+The database stays on external PostgreSQL (Neon). Full setup, environment
+variables, archive creation, and troubleshooting: **[HOSTINGER.md](HOSTINGER.md)**.
+
+The Hostinger build command is `npm run build`; the entry file is
+`backend/src/server.js`.
+
+## Vercel + Render deployment (legacy)
+
+The previous deployment split the four frontends across Vercel projects and the
+API on Render. It is kept for reference; the Hostinger layout above is the
+current target.
 
 The four frontend apps are static Vite builds and each includes a `vercel.json` with SPA rewrites. Create one Vercel project per app:
 

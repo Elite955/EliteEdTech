@@ -33,6 +33,24 @@ test('student join notifications keep the portal link unless direct delivery is 
   assert.match(directCopy.html, />Join your class</);
 });
 
+test('PUBLIC_ORIGIN builds portal links under the Hostinger subfolders', () => {
+  const previous = process.env.PUBLIC_ORIGIN;
+  process.env.PUBLIC_ORIGIN = 'https://elite.example.com/';
+  try {
+    const studentCopy = bookingCopy(recipient, context);
+    assert.match(studentCopy.body, /Student portal: https:\/\/elite\.example\.com\/student\/sessions\?bookingId=booking-id/);
+
+    const teacherCopy = bookingCopy(
+      { ...recipient, role: 'teacher', name: 'Teacher' },
+      { ...context, meetingUrl: null },
+    );
+    assert.match(teacherCopy.html, /href="https:\/\/elite\.example\.com\/teacher\/sessions\?bookingId=booking-id"/);
+  } finally {
+    if (previous === undefined) delete process.env.PUBLIC_ORIGIN;
+    else process.env.PUBLIC_ORIGIN = previous;
+  }
+});
+
 test('booking email HTML escapes dynamic content and keeps the text fallback', () => {
   const copy = bookingCopy(
     recipient,

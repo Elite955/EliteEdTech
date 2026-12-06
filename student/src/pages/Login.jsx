@@ -99,7 +99,7 @@ export default function Login() {
       {busy && <EliteLoader label="Signing in" />}
       <div className="card form-card">
         <div className="auth-brand">
-          <span className="auth-brand-name"><img className="auth-brand-logo" src="/elite-logo-md.png" alt="Elite" /><small>student portal</small></span>
+          <span className="auth-brand-name"><img className="auth-brand-logo" src={`${import.meta.env.BASE_URL}elite-logo-md.png`} alt="Elite" /><small>student portal</small></span>
         </div>
         <h1>{mfa ? (mfa.setup ? 'Set up your authenticator' : 'Verify it’s you') : 'Welcome back'}</h1>
         <p className="page-sub">

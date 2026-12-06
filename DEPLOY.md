@@ -1,3 +1,8 @@
+> **Legacy runbook.** The current deployment target is a single Hostinger
+> Node.js Web App on one domain with subfolder portals. See
+> [`HOSTINGER.md`](HOSTINGER.md). The Render + Vercel instructions below are
+> kept for reference only.
+
 # Free-tier deployment runbook
 
 ## Live environment

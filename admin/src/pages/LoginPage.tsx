@@ -124,7 +124,7 @@ export function LoginPage() {
     <main className="login-page">
       {busy && <EliteLoader label="Signing in" />}
       <section className="login-brand">
-          <img className="brand-logo-img" src="/elite-logo-lg.png" alt="Elite" />
+          <img className="brand-logo-img" src={`${import.meta.env.BASE_URL}elite-logo-lg.png`} alt="Elite" />
         <div className="brand-copy">
           <span className="eyebrow">ELITE PLATFORM</span>
           <h1>Manage the work behind every class.</h1>
@@ -133,7 +133,7 @@ export function LoginPage() {
       </section>
       <section className="login-panel">
         <div className="login-card">
-          <div className="mobile-brand"><img className="brand-logo-img" src="/elite-logo-md.png" alt="Elite" /><b>Elite Platform</b></div>
+          <div className="mobile-brand"><img className="brand-logo-img" src={`${import.meta.env.BASE_URL}elite-logo-md.png`} alt="Elite" /><b>Elite Platform</b></div>
           <span className="eyebrow">ACCOUNT SIGN-IN</span>
           <h2>{stage === 'credentials' ? 'Welcome back' : stage === 'enroll' ? 'Set up your authenticator' : 'Verify it’s you'}</h2>
           <p className="login-intro">

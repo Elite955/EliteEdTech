@@ -1,12 +1,20 @@
 const host = window.location.hostname || 'localhost'
-const studentBase = import.meta.env.VITE_STUDENT_PORTAL_URL || `http://${host}:5175`
-const teacherBase = import.meta.env.VITE_TEACHER_PORTAL_URL || `http://${host}:5174`
+// On Hostinger all portals live under /student/, /teacher/ and /admin/ on the
+// same origin. Local dev keeps the separate Vite ports.
+const studentBase = import.meta.env.VITE_STUDENT_PORTAL_URL || (import.meta.env.DEV ? `http://${host}:5175` : '/student/')
+const teacherBase = import.meta.env.VITE_TEACHER_PORTAL_URL || (import.meta.env.DEV ? `http://${host}:5174` : '/teacher/')
+
+function portalUrl(base, target = '') {
+  const normalizedBase = base.endsWith('/') ? base : `${base}/`
+  const absoluteBase = new URL(normalizedBase, window.location.origin)
+  return new URL(String(target).replace(/^\//, ''), absoluteBase).href
+}
 
 const links = {
-  student: new URL('/login', studentBase).href,
-  'student-register': new URL('/register', studentBase).href,
-  teacher: new URL('/', teacherBase).href,
-  'teacher-register': new URL('/register', teacherBase).href,
+  student: portalUrl(studentBase, 'login'),
+  'student-register': portalUrl(studentBase, 'register'),
+  teacher: portalUrl(teacherBase),
+  'teacher-register': portalUrl(teacherBase, 'register'),
 }
 
 document.querySelectorAll('[data-portal]').forEach((element) => {

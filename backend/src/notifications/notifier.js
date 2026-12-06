@@ -162,11 +162,14 @@ async function sendEmail(pool, recipient, { subject, body, html, bookingId, kind
 }
 
 function portalUrl(context, role) {
-  const origin = role === 'teacher'
-    ? (envValue('TEACHER_ORIGIN') || envValue('PORTAL_ORIGIN') || 'http://localhost:5174')
-    : (envValue('STUDENT_ORIGIN') || envValue('PORTAL_ORIGIN') || 'http://localhost:5175');
-  const path = role === 'teacher' ? '/sessions' : '/sessions';
-  const url = new URL(path, origin);
+  const publicOrigin = envValue('PUBLIC_ORIGIN');
+  const origin = publicOrigin
+    ? `${publicOrigin.replace(/\/$/, '')}/${role === 'teacher' ? 'teacher' : 'student'}`
+    : role === 'teacher'
+      ? (envValue('TEACHER_ORIGIN') || envValue('PORTAL_ORIGIN') || 'http://localhost:5174')
+      : (envValue('STUDENT_ORIGIN') || envValue('PORTAL_ORIGIN') || 'http://localhost:5175');
+  const base = origin.endsWith('/') ? origin : `${origin}/`;
+  const url = new URL('sessions', base);
   if (context.bookingId) url.searchParams.set('bookingId', context.bookingId);
   return url.toString();
 }

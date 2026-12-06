@@ -40,7 +40,11 @@ export async function sendPasswordResetEmail(req, { userId, email, actorId }) {
     secure: port === 465,
     auth: { user: SMTP_USER, pass: SMTP_PASSWORD },
   });
-  const resetUrl = `${process.env.ADMIN_ORIGIN || 'http://localhost:5173'}/reset-password?token=${rawToken}`;
+  const publicOrigin = process.env.PUBLIC_ORIGIN?.replace(/\/$/, '');
+  const adminBase = publicOrigin
+    ? `${publicOrigin}/admin`
+    : (process.env.ADMIN_ORIGIN || 'http://localhost:5173');
+  const resetUrl = `${adminBase}/reset-password?token=${rawToken}`;
   try {
     await transport.sendMail({
       from: SMTP_FROM,

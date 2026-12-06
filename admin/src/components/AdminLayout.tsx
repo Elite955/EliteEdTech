@@ -117,7 +117,7 @@ export function AdminLayout({ children }: { children?: ReactNode }) {
     <div className={`admin-shell${collapsed ? ' is-collapsed' : ''}`}>
       <aside className="sidebar" id="admin-sidebar">
         <div className="sidebar-brand">
-          <img className="brand-logo-img" src="/elite-logo-sm.png" alt="Elite" />
+          <img className="brand-logo-img" src={`${import.meta.env.BASE_URL}elite-logo-sm.png`} alt="Elite" />
           <button type="button" className="sidebar-collapse icon-button" aria-controls="admin-sidebar" aria-expanded={!collapsed} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} onClick={() => setCollapsed((value) => !value)}>
             {collapsed ? <ChevronRight size={17} /> : <ChevronLeft size={17} />}
           </button>
