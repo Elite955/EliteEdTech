@@ -1,6 +1,6 @@
 # EdTech Platform
 
-A four-app one-to-one tutoring platform: students browse approved teachers, request slots, pay through Razorpay test mode, join live classes, use a moderated global chat, and submit feedback. Teachers manage availability, approve/reject bookings, conduct classes, and view feedback. Admins manage users, roles, bookings, payments, chat moderation, notifications, integrations, and reports.
+A four-app one-to-one tutoring platform: students browse approved teachers, request slots, pay through Razorpay test mode, join live classes, share class materials and private messages, use a moderated global chat, and submit feedback. Teachers manage availability, approve/reject bookings, connect their own Google Calendar, conduct classes, upload recordings, and view feedback. Admins manage users, roles, bookings, payments, meeting checks, chat moderation, notifications, integrations, and reports.
 
 ## Repository layout
 
@@ -19,7 +19,9 @@ A four-app one-to-one tutoring platform: students browse approved teachers, requ
 - Backend: Node.js, Express 5, PostgreSQL (`pg`), Socket.IO, Zod validation, JWT session cookies.
 - Security: role-specific HttpOnly cookies, TOTP MFA, AES-256-GCM field encryption, append-only audit log, permission matrix.
 - Payments: Razorpay test-mode orders, verification, webhook, full refunds.
-- Meetings: per-teacher Google Calendar + Meet links (default), legacy Workspace Google Meet, or Jitsi; existing Zoom links remain readable.
+- Meetings: per-teacher Google Calendar + Meet links (default), legacy Workspace Google Meet, or Jitsi; existing Zoom links remain readable. Admin meeting checks expose creation failures and allow a manual link fallback.
+- Class resources: per-session materials (files or links) and a private teacher–student chat, both scoped to the paid booking.
+- Recordings: consent-gated recording links or in-app WebM uploads, visible to the student after class.
 - Notifications: SMTP or the Brevo HTTPS API, with a dev/test recipient allowlist.
 
 ## Local setup
@@ -79,16 +81,19 @@ Backend variables are read from the root `.env` by `backend/src/config.js`.
 | Variable | Purpose |
 |---|---|
 | `NODE_ENV`, `API_PORT` | Runtime mode and API port |
-| `DATABASE_URL` | PostgreSQL connection string |
+| `DATABASE_URL`, `PGSSLMODE` | PostgreSQL connection string and SSL mode (Neon needs SSL) |
 | `JWT_SECRET`, `FIELD_ENCRYPTION_KEY` | Session signing and AES field encryption |
 | `BOOTSTRAP_ADMIN_NAME`, `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_PASSWORD` | First super admin |
+| `PUBLIC_ORIGIN` | Public origin of the single-domain deployment; used for OAuth callbacks and links |
 | `ADMIN_ORIGIN`, `TEACHER_ORIGIN`, `STUDENT_ORIGIN`, `HOME_ORIGIN` | CORS and notification links |
 | `PORTAL_ORIGIN` | Fallback portal origin for notifications |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` | Password reset and booking email |
+| `BREVO_API_KEY` | HTTPS email delivery for hosts that block SMTP ports |
 | `BOOKING_EMAIL_TEST_RECIPIENTS` | Comma-separated dev/test email allowlist |
 | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` | Razorpay test credentials |
 | `RAZORPAY_TEST_MODE` | Must be `true` for payments/refunds in dev/test |
 | `MEETING_PROVIDER` | `google_calendar` (default, per-teacher), `google_meet` (legacy Workspace), or `jitsi` |
+| `TEACHER_PORTAL_URL` | Optional teacher portal origin for OAuth completion links |
 | `JITSI_TEST_MODE` | Enables public `meet.jit.si` test rooms in dev/test |
 | `GOOGLE_CALENDAR_CLIENT_ID`, `GOOGLE_CALENDAR_CLIENT_SECRET`, `GOOGLE_CALENDAR_REDIRECT_URI`, `GOOGLE_CALENDAR_ID`, `GOOGLE_CALENDAR_SEND_UPDATES` | Per-teacher Google Calendar OAuth and event creation |
 | `GOOGLE_MEET_CLIENT_ID`, `GOOGLE_MEET_CLIENT_SECRET`, `GOOGLE_MEET_REFRESH_TOKEN`, `GOOGLE_MEET_TEST_MODE` | Legacy single-account Google Meet OAuth |
@@ -114,15 +119,35 @@ dev servers. The Hostinger build sets them automatically:
 - Each login revokes the previous active session for that user.
 - Auth routes are rate-limited per IP, email, and portal.
 - Cookies are `edtech_student_session`, `edtech_teacher_session`, and `edtech_admin_session`.
+- When portals share one domain, browser requests send `X-Portal` so the backend resolves the correct cookie and issues the matching Socket.IO handshake token. Without it, a browser holding more than one portal cookie can authenticate the wrong role.
 
 ### Booking, payment, and class
 
 1. Student selects an availability window and requests a slot.
-2. Teacher approves or rejects the request.
+2. Teacher approves or rejects the request. If Razorpay is unavailable, an admin can record a bank transfer instead.
 3. Student pays through Razorpay checkout; verification marks the booking `paid` and creates a class session.
-4. Meeting links are created lazily: teachers may prepare them before the start time; students can join from the scheduled start time.
-5. Teacher starts and ends the session; attendance and recording links can be recorded.
-6. After completion, the student can submit feedback.
+4. The first paid class session creates a Google Calendar event with a Meet link on the teacher's own connected calendar. Creation is lazy and retried; admins can inspect failures under **Meeting checks** and set a manual link.
+5. Students can join from the scheduled start time. Teachers start and end the session; attendance is recorded.
+6. Teachers can enable recording consent, attach a recording link, or upload a short WebM recording (25 MB limit). Students see recordings only for paid bookings.
+7. After completion, the student can submit feedback.
+
+### Class materials and private chat
+
+- Each class session has a private resource panel for files, external links, and teacher–student messages.
+- Access is limited to the paid booking's student and teacher (admins may read for support).
+- Materials support uploaded files (stored in PostgreSQL) or HTTPS links.
+- The private chat uses the class-scoped Socket.IO room; messages are stored and delivered live.
+- If WebSockets are blocked, clients fall back to HTTP polling, and show an offline state with a Retry button instead of retrying silently.
+
+### Google Calendar per teacher
+
+1. Create a Google Cloud project and enable the **Google Calendar API**.
+2. Configure the OAuth consent screen (External) with `openid`, `email`, and `https://www.googleapis.com/auth/calendar.events`.
+3. Create a **Web application** OAuth client with the redirect URI `PUBLIC_ORIGIN/api/teacher/integrations/google/callback`.
+4. Set `GOOGLE_CALENDAR_CLIENT_ID` and `GOOGLE_CALENDAR_CLIENT_SECRET`, then have each teacher use **Profile → Connect Google Calendar**.
+5. While the OAuth app is in Testing mode, add each teacher's Google account under **Test users**, or publish the app to Production. Testing-mode refresh tokens expire after 7 days.
+
+The platform never falls back to a shared Google account when `MEETING_PROVIDER=google_calendar`; a teacher must connect their own calendar before Meet links can be created.
 
 ### Chat and whiteboard
 
@@ -154,7 +179,10 @@ The database stays on external PostgreSQL (Neon). Full setup, environment
 variables, archive creation, and troubleshooting: **[HOSTINGER.md](HOSTINGER.md)**.
 
 The Hostinger build command is `npm run build`; the entry file is
-`backend/src/server.js`.
+`backend/src/server.js`. Use Node.js 22, set `PUBLIC_ORIGIN` to the deployed
+origin, and leave `VITE_API_URL`/`VITE_SOCKET_URL` empty so every portal talks
+to the same origin at `/api` and `/socket.io`. Set `SKIP_DB_MIGRATE=true` when
+the build should not run the schema migration automatically.
 
 ## Vercel + Render deployment (legacy)
 
@@ -177,13 +205,16 @@ Do not enable production payment or notification test flags. Razorpay refunds, J
 
 ## Checks
 
-```powershell
-Set-Location backend; npm test
-npm run test:flow
-Set-Location ..\admin; npm run lint; npm run build
-Set-Location ..\teacher; npm run lint; npm run build
-Set-Location ..\student; npm run build
-Set-Location ..\home; npm run build
+```bash
+npm test                 # backend unit/integration tests
+npm run build            # full single-domain build (backend + all portals)
+npm --prefix admin run lint && npm --prefix admin run build
+npm --prefix teacher run lint && npm --prefix teacher run build
+npm --prefix student run build
+npm --prefix home run build
 ```
+
+For a production-like build without touching the database, set
+`SKIP_DB_MIGRATE=true` first.
 
 See `shared/api-contract.md` for endpoint and event details.

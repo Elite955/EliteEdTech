@@ -2017,6 +2017,7 @@ th,
   display: grid;
   gap: 14px;
   justify-items: center;
+  min-width: 0;
   padding: 18px 0 6px;
   text-align: center;
 }
@@ -3518,24 +3519,35 @@ a.btn:hover {
   font-size: 0.92rem;
 }
 
+.join-dialog-state > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
 .class-resources-dialog {
+  width: min(620px, 100%);
   max-width: 620px;
   max-height: calc(100dvh - 2rem);
   overflow-y: auto;
 }
 
 .class-resources {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
   margin-top: 14px;
   padding: 12px;
   border: 1px solid var(--line);
   border-radius: var(--r-in);
   background: var(--paper);
+  box-sizing: border-box;
 }
 
 .class-resources-head {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 10px;
 }
 
@@ -3557,6 +3569,8 @@ a.btn:hover {
 .class-resources-tabs {
   display: flex;
   flex: none;
+  flex-wrap: wrap;
+  max-width: 100%;
   gap: 2px;
   padding: 2px;
   border-radius: 8px;
@@ -3593,10 +3607,14 @@ a.btn:hover {
 .class-resources-list {
   display: grid;
   gap: 6px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
   margin: 10px 0 0;
   padding: 0;
   list-style: none;
   max-height: 240px;
+  overflow-x: hidden;
   overflow-y: auto;
 }
 
@@ -3609,11 +3627,14 @@ a.btn:hover {
 .class-resources-item {
   display: flex;
   align-items: center;
+  min-width: 0;
+  max-width: 100%;
   gap: 8px;
   padding: 7px 8px;
   border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--paper-2);
+  overflow: hidden;
 }
 
 .class-resources-mark {
@@ -3667,6 +3688,9 @@ a.btn:hover {
 }
 
 .class-resources-chat {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
   margin-top: 9px;
 }
 
@@ -3704,9 +3728,13 @@ a.btn:hover {
 .class-resources-messages {
   display: grid;
   gap: 5px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
   max-height: 200px;
   margin-top: 6px;
   padding: 8px;
+  overflow-x: hidden;
   overflow-y: auto;
   border-radius: 8px;
   background: var(--paper-2);
@@ -3745,6 +3773,8 @@ a.btn:hover {
 
 .class-resources-compose {
   display: flex;
+  min-width: 0;
+  max-width: 100%;
   gap: 6px;
   margin-top: 7px;
 }

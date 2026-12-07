@@ -37,10 +37,26 @@ export default function SessionHistory() {
   }, [])
 
   useEffect(() => {
-    api
-      .get('/sessions/mine')
-      .then((res) => setSessions(res.sessions || []))
-      .catch((e) => setErr(e.message))
+    let active = true
+    const loadSessions = () => {
+      api
+        .get('/sessions/mine')
+        .then((res) => {
+          if (active) {
+            setSessions(res.sessions || [])
+            setErr('')
+          }
+        })
+        .catch((e) => { if (active) setErr(e.message) })
+    }
+    loadSessions()
+    const timer = window.setInterval(loadSessions, 30000)
+    window.addEventListener('focus', loadSessions)
+    return () => {
+      active = false
+      window.clearInterval(timer)
+      window.removeEventListener('focus', loadSessions)
+    }
   }, [])
 
   async function openSession(session) {
@@ -109,13 +125,15 @@ export default function SessionHistory() {
                   {s.status === 'completed' && s.booking_id && (
                     <Link className="btn small" to={`/feedback?booking=${encodeURIComponent(s.booking_id)}`}>Leave feedback</Link>
                   )}
-                  {s.recording_consent && s.recording_url ? (
+                  {s.recording_url ? (
                     <a className="btn small ghost" href={s.recording_url} target="_blank" rel="noreferrer">
                       Watch recording
                     </a>
-                  ) : (
-                    <span className="muted">No recording (consent not given)</span>
-                  )}
+                  ) : s.recording_consent ? (
+                    <span className="muted">Recording will appear after class</span>
+                  ) : s.status === 'completed' ? (
+                    <span className="muted">Recording not enabled</span>
+                  ) : null}
                 </div>
               </div>
             </div>
