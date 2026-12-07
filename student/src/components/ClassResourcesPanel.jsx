@@ -15,8 +15,9 @@ export default function ClassResourcesPanel({ sessionId, teacherName }) {
   const [messages, setMessages] = useState([])
   const [draft, setDraft] = useState('')
   const [error, setError] = useState('')
-  const [connected, setConnected] = useState(false)
+  const [chatState, setChatState] = useState('connecting')
   const chatEndRef = useRef(null)
+  const retryJoinRef = useRef(null)
 
   useEffect(() => {
     let active = true
@@ -37,33 +38,43 @@ export default function ClassResourcesPanel({ sessionId, teacherName }) {
     const socket = connectSocket()
     let active = true
     function joinChat() {
-      setConnected(false)
-      socket.emit('class:join', { sessionId }, (response) => {
+      setChatState('connecting')
+      socket.timeout(8000).emit('class:join', { sessionId }, (timeoutError, response) => {
         if (!active) return
-        if (!response?.ok) {
-          setError(response?.error || 'The class chat could not be opened.')
+        if (timeoutError || !response?.ok) {
+          setChatState('offline')
+          setError(response?.error || 'Private chat did not connect. Check your connection and retry.')
           return
         }
-        setConnected(true)
+        setChatState('live')
+        setError('')
       })
     }
+    retryJoinRef.current = joinChat
     function onMessage(message) {
       if (message.session_id !== sessionId) return
       setMessages((current) => [...current, message])
     }
-    function onDisconnect() { setConnected(false) }
+    function onDisconnect() { setChatState('connecting') }
+    function onConnectError(error) {
+      setChatState('offline')
+      setError(`Private chat could not connect: ${error?.message || 'connection failed'}`)
+    }
     function onChatError(payload) {
       setError(payload?.message || 'The class chat could not be updated.')
     }
     socket.on('connect', joinChat)
+    socket.on('connect_error', onConnectError)
     socket.on('disconnect', onDisconnect)
     socket.on('class:message:new', onMessage)
     socket.on('class:error', onChatError)
     if (socket.connected) joinChat()
     return () => {
       active = false
+      retryJoinRef.current = null
       if (socket.connected) socket.emit('class:leave', { sessionId })
       socket.off('connect', joinChat)
+      socket.off('connect_error', onConnectError)
       socket.off('disconnect', onDisconnect)
       socket.off('class:message:new', onMessage)
       socket.off('class:error', onChatError)
@@ -73,6 +84,16 @@ export default function ClassResourcesPanel({ sessionId, teacherName }) {
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ block: 'nearest' })
   }, [messages, tab])
+
+  function retryChat() {
+    setError('')
+    const socket = connectSocket()
+    if (socket.connected) {
+      retryJoinRef.current?.()
+      return
+    }
+    socket.connect()
+  }
 
   function sendMessage() {
     const content = draft.trim()
@@ -134,7 +155,18 @@ export default function ClassResourcesPanel({ sessionId, teacherName }) {
         </ul>
       ) : (
         <div className="class-resources-chat">
-          <span className="class-resources-status">{connected ? 'Private chat is live' : 'Connecting to private chat...'}</span>
+          <div className="class-resources-status-row">
+            <span className={`class-resources-status is-${chatState}`}>
+              {chatState === 'live'
+                ? 'Private chat is live'
+                : chatState === 'offline'
+                  ? 'Private chat is offline'
+                  : 'Connecting to private chat...'}
+            </span>
+            {chatState === 'offline' && (
+              <button type="button" className="class-resources-retry" onClick={retryChat}>Retry</button>
+            )}
+          </div>
           <div className="class-resources-messages">
             {messages.length === 0 && <p className="class-resources-empty">No messages yet. You can ask your teacher a question here.</p>}
             {messages.map((message) => (
@@ -161,7 +193,7 @@ export default function ClassResourcesPanel({ sessionId, teacherName }) {
               placeholder="Message your teacher privately"
               maxLength={500}
             />
-            <button type="button" className="btn small" onClick={sendMessage} disabled={!draft.trim() || !connected}>
+            <button type="button" className="btn small" onClick={sendMessage} disabled={!draft.trim() || chatState !== 'live'}>
               Send
             </button>
           </div>

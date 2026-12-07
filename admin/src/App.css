@@ -204,7 +204,7 @@ tbody tr:hover { background: var(--paper-2); }
 .person-avatar.admin { color: var(--ink-2); background: var(--accent-soft); }
 .person-cell strong, .person-cell small { display: block; }
 .person-cell strong { color: var(--ink); font-size: 13px; font-weight: 600; }
-.person-cell small, .table-secondary { display: block; margin-top: 3px; color: var(--muted); font-size: 11px; }
+.person-cell small, .table-secondary { display: block; margin-top: 3px; color: var(--ink-2); font-size: 12px; line-height: 1.45; }
 .table-primary { color: var(--ink); font-size: 12px; }
 .session-ip { color: var(--ink); font: 15px/1.5 var(--font-mono); white-space: nowrap; }
 .session-device { min-width: 180px; max-width: 250px; }
@@ -219,6 +219,8 @@ tbody tr:hover { background: var(--paper-2); }
 .status-inactive, .status-recorded, .status-refunded { color: var(--muted); background: var(--paper-2); }
 .status-credentials_present { color: var(--accent-ink); background: var(--paper-3); }
 .status-missing_credentials { color: var(--warn-ink); background: var(--warn-soft); }
+.status-ready, .status-connected { color: var(--accent-ink); background: var(--paper-3); }
+.status-needs_attention { color: var(--warn-ink); background: var(--warn-soft); }
 .align-right { text-align: right; }
 .table-action { padding: 6px 9px; color: var(--accent-ink); background: var(--paper-3); border: 1px solid var(--paper-3); border-radius: 5px; font-size: 13px; font-weight: 600; }
 .table-action:hover { background: var(--paper-3); }
@@ -231,7 +233,7 @@ tbody tr:hover { background: var(--paper-2); }
 .table-empty span { color: var(--muted); font-size: 12px; }
 .record-icon { color: var(--accent-ink); background: var(--paper-3); }
 .record-details { max-width: 380px; display: flex; flex-wrap: wrap; gap: 3px 9px; }
-.record-details span { color: var(--muted); font-size: 11px; white-space: normal; }
+.record-details span { color: var(--ink-2); font-size: 12px; line-height: 1.45; white-space: normal; }
 .record-details b { color: var(--ink); font-weight: 600; text-transform: capitalize; }
 .table-select { max-width: 130px; padding: 5px 7px; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 5px; font-size: 12px; }
 .role-tag, .system-tag { display: inline-flex; padding: 4px 8px; color: var(--accent-ink); background: var(--paper-3); border-radius: 12px; font-size: 12px; font-weight: 600; white-space: nowrap; }
@@ -246,11 +248,11 @@ tbody tr:hover { background: var(--paper-2); }
 .dialog-form { display: grid; gap: 11px; }
 .dialog-form label, .login-form > label { display: grid; gap: 5px; color: var(--ink); font-size: 13px; font-weight: 600; }
 .dialog-form .check-label { display: flex; align-items: center; gap: 8px; font-weight: 500; }
-.dialog-form input, .dialog-form select, .dialog-form textarea { width: 100%; min-height: 35px; padding: 8px 10px; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; outline: none; font-size: 13px; }
+.dialog-form input, .dialog-form select, .dialog-form textarea { width: 100%; min-height: 38px; padding: 9px 11px; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; outline: none; font-size: 14px; }
 .dialog-form .check-label input { width: 16px; min-height: 16px; margin: 0; padding: 0; }
 .dialog-form input:focus, .dialog-form select:focus, .dialog-form textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(79,98,216,.1); }
-.dialog-form label small { color: var(--muted); font-size: 11px; font-weight: 400; }
-.dialog-hint { padding: 10px 12px; color: var(--muted); background: var(--paper-2); border: 1px solid var(--line); border-radius: 8px; font-size: 12px; line-height: 1.55; }
+.dialog-form label small { color: var(--ink-2); font-size: 12.5px; font-weight: 400; line-height: 1.5; }
+.dialog-hint { padding: 10px 12px; color: var(--ink-2); background: var(--paper-2); border: 1px solid var(--line); border-radius: 8px; font-size: 12.5px; line-height: 1.6; }
 .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; padding-top: 8px; }
 
 .login-page { min-height: 100vh; display: grid; grid-template-columns: minmax(390px, .92fr) minmax(450px, 1.08fr); background: var(--surface); }
@@ -282,7 +284,7 @@ tbody tr:hover { background: var(--paper-2); }
 .login-options { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 2px 0 8px; }
 .checkbox-label { display: inline-flex; align-items: center; gap: 6px; color: var(--ink); font-size: 14px; white-space: nowrap; }
 .checkbox-label input { accent-color: var(--accent-ink); }
-.muted-small { color: var(--muted); font-size: 11px; text-align: right; }
+.muted-small { color: var(--ink-2); font-size: 12px; text-align: right; }
 .reset-link { padding: 0; color: var(--accent-ink); background: transparent; border: 0; font-size: 14px; font-weight: 600; white-space: nowrap; }
 .reset-link:hover:not(:disabled) { text-decoration: underline; }
 .login-submit { width: 100%; min-height: 44px; margin-top: 8px; font-size: 15px; }

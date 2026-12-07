@@ -167,7 +167,7 @@ export function DashboardPage() {
                   <p className="text-xs text-slate-500">
                     {s.starts_at && new Date(s.starts_at).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })}
                     {' · '}
-                    {s.meeting_provider === 'zoom' ? '📹 Zoom' : '📹 Google Meet'}
+                    {s.meeting_provider === 'zoom' ? '📹 Zoom' : s.meeting_provider === 'jitsi' ? '📹 Jitsi Meet' : s.meeting_provider === 'manual' ? '📹 Meeting link' : '📹 Google Meet'}
                   </p>
                 </div>
                 <Link

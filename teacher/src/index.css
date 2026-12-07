@@ -494,15 +494,15 @@ h3 {
 .profile-dialog-heading p:last-child {
   max-width: 52ch;
   margin: 0;
-  color: var(--muted);
-  font-size: 12px;
-  line-height: 1.55;
+  color: var(--ink-2);
+  font-size: 13.5px;
+  line-height: 1.6;
 }
 
 .profile-dialog-eyebrow {
   color: var(--accent-ink);
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -531,7 +531,7 @@ h3 {
   gap: 8px;
   margin: 0;
   color: var(--ink);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   letter-spacing: 0;
   text-transform: none;
@@ -549,24 +549,25 @@ h3 {
 
 .profile-dialog-field {
   display: grid;
-  gap: 5px;
+  gap: 6px;
   color: var(--ink);
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
 }
 
 .profile-dialog-field input,
 .profile-dialog-field textarea {
   width: 100%;
-  min-height: 39px;
-  padding: 9px 11px;
+  min-height: 42px;
+  padding: 10px 12px;
   color: var(--ink);
   background: var(--paper);
   border: 1px solid var(--line-2);
   border-radius: 7px;
   outline: none;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 400;
+  line-height: 1.45;
 }
 
 .profile-dialog-field textarea {
@@ -586,10 +587,10 @@ h3 {
 }
 
 .profile-dialog-field small {
-  color: var(--muted);
-  font-size: 9px;
+  color: var(--ink-2);
+  font-size: 12px;
   font-weight: 400;
-  line-height: 1.45;
+  line-height: 1.5;
 }
 
 .profile-dialog-rate {
@@ -601,8 +602,8 @@ h3 {
   margin-bottom: 14px;
   border: 1px solid transparent;
   border-radius: 7px;
-  font-size: 10px;
-  line-height: 1.5;
+  font-size: 12px;
+  line-height: 1.55;
 }
 
 .profile-dialog-alert.error {
@@ -618,7 +619,7 @@ h3 {
 }
 
 .profile-dialog-alert.warn {
-  color: var(--muted);
+  color: var(--ink-2);
   background: var(--paper-2);
   border-color: var(--line);
 }
@@ -629,8 +630,64 @@ h3 {
   justify-content: center;
   gap: 10px;
   padding: 36px 0;
-  color: var(--muted);
-  font-size: 11px;
+  color: var(--ink-2);
+  font-size: 12.5px;
+}
+
+.profile-dialog-calendar {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 13px;
+  margin-bottom: 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper-2);
+}
+
+.profile-dialog-calendar.connected {
+  color: var(--accent-ink);
+  background: var(--paper-3);
+  border-color: var(--paper-3);
+}
+
+.profile-dialog-calendar svg {
+  flex: 0 0 auto;
+  margin-top: 1px;
+}
+
+.profile-dialog-calendar strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.profile-dialog-calendar small {
+  display: block;
+  margin-top: 3px;
+  color: var(--ink-2);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.profile-dialog-hint {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+
+.profile-dialog-calendar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.profile-dialog-calendar-actions .profile-dialog-primary,
+.profile-dialog-calendar-actions .profile-dialog-secondary {
+  min-height: 36px;
+  font-size: 12px;
 }
 
 .profile-dialog-actions {
@@ -650,7 +707,7 @@ h3 {
   padding: 0 14px;
   border: 0;
   border-radius: 8px;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
 }
 

@@ -801,9 +801,10 @@ studentRouter.post('/sessions/:id/meeting', requireAuthenticatedUser, requireStu
     const result = await ensureSessionMeeting(req.params.id);
     const httpStatus = result.status === 'not_found' ? 404
       : result.status === 'not_configured' ? 503
-        : result.status === 'failed' ? 502
-          : result.status === 'unavailable' ? 400
-            : 200;
+        : ['teacher_not_connected', 'creating', 'busy'].includes(result.status) ? 409
+          : ['failed', 'unknown'].includes(result.status) ? 502
+            : result.status === 'unavailable' ? 400
+              : 200;
     const joinUrl = result.joinUrl ?? result.session?.meeting_url ?? null;
     return res.status(httpStatus).json({
       status: result.status,

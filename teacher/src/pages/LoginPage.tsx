@@ -152,7 +152,7 @@ export function LoginPage() {
                   <div className="rounded-md bg-white p-2">
                     <QRCodeSVG value={mfa.otpAuthUrl} size={152} />
                   </div>
-                  <p className="text-center text-xs text-slate-500">
+                  <p className="text-center text-sm text-slate-600">
                     Scan with your authenticator app for {mfa.accountName || email}
                   </p>
                   {manualSecret && (

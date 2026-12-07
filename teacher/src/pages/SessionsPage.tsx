@@ -8,6 +8,13 @@ import { ClassResourcesPanel } from '../components/ClassResourcesPanel'
 
 type SessionFilter = 'all' | 'scheduled' | 'ongoing' | 'completed' | 'cancelled'
 
+function providerLabel(provider: string) {
+  if (provider === 'zoom') return 'Zoom'
+  if (provider === 'jitsi') return 'Jitsi Meet'
+  if (provider === 'manual') return 'Meeting link'
+  return 'Google Meet'
+}
+
 const statusStyles: Record<string, string> = {
   scheduled: 'bg-blue-50 text-blue-700 border-blue-200',
   ongoing: 'bg-green-50 text-green-700 border-green-200',
@@ -146,7 +153,7 @@ export function SessionsPage() {
                     {s.ends_at && new Date(s.ends_at).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}
                   </p>
                   <p className="text-xs text-slate-400">
-                    Provider: {s.meeting_provider === 'zoom' ? 'Zoom' : 'Google Meet'}
+                    Provider: {providerLabel(s.meeting_provider)}
                     {s.recording_consent && ' - Recording consented'}
                   </p>
                 </div>

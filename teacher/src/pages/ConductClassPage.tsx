@@ -207,7 +207,9 @@ export function ConductClassPage() {
     ? 'Zoom'
     : session.meeting_provider === 'jitsi'
       ? 'Jitsi Meet'
-      : 'Google Meet'
+      : session.meeting_provider === 'manual'
+        ? 'Meeting link'
+        : 'Google Meet'
 
   return (
     <div className="max-w-3xl mx-auto space-y-6">
@@ -378,11 +380,11 @@ export function ConductClassPage() {
             </button>
           </div>
           {!session.recording_consent && (
-            <p className="mt-2 text-xs text-slate-500">Enable consent before saving a recording link.</p>
+            <p className="mt-2 text-sm text-slate-600">Enable consent before saving a recording link.</p>
           )}
           <div className="mt-5 rounded-lg border border-slate-200 bg-slate-50 p-4">
             <h4 className="text-sm font-semibold text-slate-900">Record this class</h4>
-            <p className="mt-1 text-xs text-slate-500">
+            <p className="mt-1 text-sm text-slate-600">
               Records your shared screen (pick the board tab) and microphone, then stores the file in Neon automatically. Maximum 25 MB.
             </p>
             <div className="mt-3 flex flex-wrap items-center gap-2">

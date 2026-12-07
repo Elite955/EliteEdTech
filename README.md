@@ -19,8 +19,8 @@ A four-app one-to-one tutoring platform: students browse approved teachers, requ
 - Backend: Node.js, Express 5, PostgreSQL (`pg`), Socket.IO, Zod validation, JWT session cookies.
 - Security: role-specific HttpOnly cookies, TOTP MFA, AES-256-GCM field encryption, append-only audit log, permission matrix.
 - Payments: Razorpay test-mode orders, verification, webhook, full refunds.
-- Meetings: Jitsi test rooms or Google Meet spaces; existing Zoom links remain readable.
-- Notifications: Nodemailer SMTP with a dev/test recipient allowlist.
+- Meetings: per-teacher Google Calendar + Meet links (default), legacy Workspace Google Meet, or Jitsi; existing Zoom links remain readable.
+- Notifications: SMTP or the Brevo HTTPS API, with a dev/test recipient allowlist.
 
 ## Local setup
 
@@ -88,9 +88,10 @@ Backend variables are read from the root `.env` by `backend/src/config.js`.
 | `BOOKING_EMAIL_TEST_RECIPIENTS` | Comma-separated dev/test email allowlist |
 | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` | Razorpay test credentials |
 | `RAZORPAY_TEST_MODE` | Must be `true` for payments/refunds in dev/test |
-| `MEETING_PROVIDER` | `jitsi` or `google_meet` |
+| `MEETING_PROVIDER` | `google_calendar` (default, per-teacher), `google_meet` (legacy Workspace), or `jitsi` |
 | `JITSI_TEST_MODE` | Enables public `meet.jit.si` test rooms in dev/test |
-| `GOOGLE_MEET_CLIENT_ID`, `GOOGLE_MEET_CLIENT_SECRET`, `GOOGLE_MEET_REFRESH_TOKEN`, `GOOGLE_MEET_TEST_MODE` | Google Meet OAuth |
+| `GOOGLE_CALENDAR_CLIENT_ID`, `GOOGLE_CALENDAR_CLIENT_SECRET`, `GOOGLE_CALENDAR_REDIRECT_URI`, `GOOGLE_CALENDAR_ID`, `GOOGLE_CALENDAR_SEND_UPDATES` | Per-teacher Google Calendar OAuth and event creation |
+| `GOOGLE_MEET_CLIENT_ID`, `GOOGLE_MEET_CLIENT_SECRET`, `GOOGLE_MEET_REFRESH_TOKEN`, `GOOGLE_MEET_TEST_MODE` | Legacy single-account Google Meet OAuth |
 
 Frontend variables can be set in each app's `.env.local` when running the Vite
 dev servers. The Hostinger build sets them automatically:

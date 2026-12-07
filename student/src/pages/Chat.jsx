@@ -32,16 +32,26 @@ export default function Chat() {
       setConnected(true)
       setErr('')
     }
+    const leave = () => setConnected(false)
+    const fail = (e) => setErr(`Chat server unreachable: ${e?.message || 'connection failed'}`)
+    const chatError = (e) => setErr(e?.message || 'Chat error')
+    const receive = (m) => setMessages((prev) => [...prev, m])
     if (socket.connected) join()
     socket.on('connect', join)
-    socket.on('disconnect', () => setConnected(false))
-    socket.on('connect_error', (e) => setErr(`Chat server unreachable: ${e?.message || 'connection failed'}`))
-    socket.on('chat:error', (e) => setErr(e?.message || 'Chat error'))
-    socket.on('chat:message:new', (m) => setMessages((prev) => [...prev, m]))
+    socket.on('disconnect', leave)
+    socket.on('connect_error', fail)
+    socket.on('chat:error', chatError)
+    socket.on('chat:message:new', receive)
 
     return () => {
       cancelled = true
-      socket.off()
+      // Remove only this screen's listeners; clearing every handler also
+      // breaks the class chat panel while it is open.
+      socket.off('connect', join)
+      socket.off('disconnect', leave)
+      socket.off('connect_error', fail)
+      socket.off('chat:error', chatError)
+      socket.off('chat:message:new', receive)
     }
   }, [])
 

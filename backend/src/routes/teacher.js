@@ -4,8 +4,27 @@ import { z } from 'zod';
 import { pool } from '../db/pool.js';
 import { requireAuthenticatedUser } from '../security/authMiddleware.js';
 import { writeAudit } from '../security/audit.js';
-import { ensureSessionMeeting } from '../meetings/service.js';
+import { createGoogleOAuthState, verifyGoogleOAuthState } from '../security/oauthState.js';
+import { encryptField, decryptField } from '../security/fieldEncryption.js';
+import {
+  cancelSessionMeeting,
+  clearManualMeetingLink,
+  ensureSessionMeeting,
+  setManualMeetingLink,
+} from '../meetings/service.js';
+import {
+  deleteTeacherMeetingCredential,
+  loadTeacherMeetingCredential,
+  saveTeacherMeetingCredential,
+} from '../meetings/credentials.js';
 import { selectedMeetingProviderId } from '../meetings/provider.js';
+import {
+  buildGoogleCalendarAuthorizationUrl,
+  buildTeacherIntegrationRedirect,
+  exchangeGoogleCalendarCode,
+  googleCalendarConfigurationStatus,
+  revokeGoogleToken,
+} from '../integrations/googleCalendar.js';
 import { jaasJoinDetails } from '../integrations/jaas.js';
 import { sendBookingDetails } from '../notifications/notifier.js';
 
@@ -74,6 +93,7 @@ function bookingPayload(row) {
 
 function sessionRowSql() {
   return `cs.id, cs.booking_id, cs.meeting_provider, cs.meeting_url, cs.meeting_creation_status,
+    cs.meeting_code, cs.meeting_last_error,
     cs.status, cs.started_at, cs.ended_at, cs.recording_url, cs.recording_consent, cs.created_at,
     b.teacher_id, b.student_id, b.starts_at, b.ends_at, b.amount, b.status AS booking_status,
     s.name AS student_name, s.email AS student_email`;
@@ -88,6 +108,8 @@ function sessionPayload(row) {
     meeting_url: paid ? row.meeting_url : null,
     canJoin: paid,
     meeting_creation_status: row.meeting_creation_status,
+    meeting_code: row.meeting_code,
+    meeting_last_error: row.meeting_last_error,
     status: row.status,
     started_at: row.started_at,
     ended_at: row.ended_at,
@@ -234,6 +256,206 @@ teacherRouter.patch('/profile', requireAuthenticatedUser, requireTeacher, async 
   }
 });
 
+teacherRouter.get('/integrations/google/status', requireAuthenticatedUser, requireTeacher, async (req, res, next) => {
+  try {
+    const configuration = googleCalendarConfigurationStatus();
+    const credential = await loadTeacherMeetingCredential(req.auth.id);
+    const connected = credential?.status === 'connected' && Boolean(credential?.refreshToken);
+    return res.json({
+      provider: selectedMeetingProviderId(),
+      configured: configuration.configured,
+      missingKeys: configuration.missingKeys,
+      redirectUri: configuration.redirectUri,
+      connected,
+      status: credential?.status ?? 'not_connected',
+      googleEmail: credential?.googleEmail ?? null,
+      calendarId: credential?.calendarId ?? configuration.calendarId,
+      scopes: credential?.scopes ?? [],
+      connectedAt: credential?.connectedAt ?? null,
+      lastUsedAt: credential?.lastUsedAt ?? null,
+      lastError: credential?.decryptionError ?? credential?.lastError ?? null,
+    });
+  } catch (error) {
+    return next(error);
+  }
+});
+
+teacherRouter.get('/integrations/google/connect', requireAuthenticatedUser, requireTeacher, async (req, res, next) => {
+  try {
+    const configuration = googleCalendarConfigurationStatus();
+    if (!configuration.configured) {
+      return res.status(503).json({
+        error: 'Google Calendar is not configured on this deployment yet.',
+        missingKeys: configuration.missingKeys,
+      });
+    }
+    const state = createGoogleOAuthState({ teacherId: req.auth.id });
+    const authUrl = buildGoogleCalendarAuthorizationUrl({ state, loginHint: req.auth.email });
+    await writeAudit(req, {
+      event: 'google_calendar_connection_started',
+      module: 'integrations',
+      targetId: req.auth.id,
+    });
+    return res.json({ authUrl });
+  } catch (error) {
+    return next(error);
+  }
+});
+
+// Google redirects the teacher's browser here after consent. SameSite=strict
+// session cookies are not sent on a cross-site navigation, so the signed,
+// short-lived state token is what binds the returned code to this teacher.
+teacherRouter.get('/integrations/google/callback', async (req, res, next) => {
+  let teacherId = null;
+  try {
+    const state = verifyGoogleOAuthState(req.query.state);
+    if (!state) {
+      return res.redirect(302, buildTeacherIntegrationRedirect(process.env, {
+        status: 'error',
+        message: 'The Google connection request expired. Open your profile and try again.',
+      }) || '/teacher/dashboard?google=error');
+    }
+    teacherId = state.teacherId;
+
+    if (typeof req.query.error === 'string' && req.query.error) {
+      const description = typeof req.query.error_description === 'string'
+        ? req.query.error_description
+        : 'Google access was not granted.';
+      return res.redirect(302, buildTeacherIntegrationRedirect(process.env, {
+        status: 'error',
+        message: description,
+      }) || '/teacher/dashboard?google=error');
+    }
+
+    const result = await exchangeGoogleCalendarCode({ code: req.query.code });
+    const configuration = googleCalendarConfigurationStatus();
+    await saveTeacherMeetingCredential({
+      teacherId,
+      googleEmail: result.googleEmail,
+      refreshTokenEncrypted: encryptField(result.refreshToken),
+      calendarId: configuration.calendarId,
+      scopes: result.scopes,
+    });
+    await writeAudit(req, {
+      actorId: teacherId,
+      event: 'google_calendar_connected',
+      module: 'integrations',
+      targetId: teacherId,
+      details: { googleEmail: result.googleEmail, calendarId: configuration.calendarId },
+    });
+    return res.redirect(302, buildTeacherIntegrationRedirect(process.env, {
+      status: 'connected',
+    }) || '/teacher/dashboard?google=connected');
+  } catch (error) {
+    console.error('Google Calendar connection failed:', error.message);
+    if (teacherId) {
+      try {
+        await writeAudit(req, {
+          actorId: teacherId,
+          event: 'google_calendar_connection_failed',
+          module: 'integrations',
+          targetId: teacherId,
+          details: { error: String(error.message).slice(0, 300) },
+        });
+      } catch (auditError) {
+        console.error('Google Calendar connection audit failed:', auditError.message);
+      }
+    }
+    return res.redirect(302, buildTeacherIntegrationRedirect(process.env, {
+      status: 'error',
+      message: error.message,
+    }) || '/teacher/dashboard?google=error');
+  }
+});
+
+teacherRouter.post('/integrations/google/disconnect', requireAuthenticatedUser, requireTeacher, async (req, res, next) => {
+  try {
+    const credential = await deleteTeacherMeetingCredential(req.auth.id);
+    if (credential?.refresh_token_encrypted) {
+      try {
+        await revokeGoogleToken({ token: decryptField(credential.refresh_token_encrypted) });
+      } catch (error) {
+        if (!error.message.includes('FIELD_ENCRYPTION_KEY')) {
+          console.error('Google token revocation failed:', error.message);
+        }
+      }
+    }
+    await writeAudit(req, {
+      event: 'google_calendar_disconnected',
+      module: 'integrations',
+      targetId: req.auth.id,
+      details: { googleEmail: credential?.google_email ?? null },
+    });
+    return res.json({
+      disconnected: Boolean(credential),
+      googleEmail: credential?.google_email ?? null,
+    });
+  } catch (error) {
+    return next(error);
+  }
+});
+
+const manualMeetingLinkSchema = z.object({
+  meetingUrl: z.string().trim().max(500).url().refine((value) => {
+    try {
+      return new URL(value).protocol === 'https:';
+    } catch {
+      return false;
+    }
+  }, 'Enter a full HTTPS meeting link.'),
+});
+
+teacherRouter.post('/sessions/:id/meeting-link', requireAuthenticatedUser, requireTeacher, async (req, res, next) => {
+  try {
+    if (!idSchema.safeParse(req.params.id).success) {
+      return res.status(404).json({ error: 'Class session not found.' });
+    }
+    const parsed = manualMeetingLinkSchema.safeParse(req.body ?? {});
+    if (!parsed.success) return validationError(res, parsed);
+    const row = await loadSession(req.auth.id, req.params.id);
+    if (!row) return res.status(404).json({ error: 'Class session not found.' });
+
+    const result = await setManualMeetingLink(row.id, parsed.data.meetingUrl);
+    if (result.status === 'not_found') return res.status(404).json({ error: result.error });
+    if (result.status === 'unavailable') return res.status(409).json({ error: result.error });
+    await writeAudit(req, {
+      event: 'class_meeting_link_manual',
+      module: 'live_classes',
+      targetId: row.id,
+      details: { meetingUrl: parsed.data.meetingUrl },
+    });
+    return res.json({
+      status: 'created',
+      joinUrl: result.joinUrl,
+      warning: result.warning ?? null,
+      session: result.session ? sessionPayload(result.session) : null,
+    });
+  } catch (error) {
+    return next(error);
+  }
+});
+
+teacherRouter.delete('/sessions/:id/meeting-link', requireAuthenticatedUser, requireTeacher, async (req, res, next) => {
+  try {
+    if (!idSchema.safeParse(req.params.id).success) {
+      return res.status(404).json({ error: 'Class session not found.' });
+    }
+    const row = await loadSession(req.auth.id, req.params.id);
+    if (!row) return res.status(404).json({ error: 'Class session not found.' });
+    const result = await clearManualMeetingLink(row.id);
+    if (result.status === 'not_found') return res.status(404).json({ error: result.error });
+    if (result.status === 'not_manual') return res.status(409).json({ error: result.error });
+    await writeAudit(req, {
+      event: 'class_meeting_link_manual_cleared',
+      module: 'live_classes',
+      targetId: row.id,
+    });
+    return res.json({ status: 'cleared', session: result.session ? sessionPayload(result.session) : null });
+  } catch (error) {
+    return next(error);
+  }
+});
+
 teacherRouter.get('/availability', requireAuthenticatedUser, requireTeacher, async (req, res, next) => {
   try {
     const { rows } = await pool.query(
@@ -377,7 +599,9 @@ async function decideBooking(req, res, next, id, action) {
     );
     const booking = bookingRows[0];
     if (action === 'approve') {
-      // Create the room now, but keep it hidden until the payment succeeds.
+      // Reserve the class session now. The meeting link is created only after
+      // payment so a Google Calendar invitation is never sent for an unpaid
+      // booking. Non-Calendar providers can prepare their room in advance.
       let { rows: sessionRows } = await pool.query('SELECT id FROM class_sessions WHERE booking_id = $1', [id]);
       if (!sessionRows.length) {
         sessionRows = (await pool.query(
@@ -386,10 +610,12 @@ async function decideBooking(req, res, next, id, action) {
           [id, selectedMeetingProviderId()],
         )).rows;
       }
-      try {
-        await ensureSessionMeeting(sessionRows[0].id, { allowBeforeStart: true });
-      } catch (error) {
-        console.error('Advance meeting creation failed:', error.message);
+      if (selectedMeetingProviderId() !== 'google_calendar') {
+        try {
+          await ensureSessionMeeting(sessionRows[0].id, { allowBeforeStart: true });
+        } catch (error) {
+          console.error('Advance meeting creation failed:', error.message);
+        }
       }
     }
     const personResult = await pool.query(
@@ -509,9 +735,10 @@ teacherRouter.post('/sessions/:id/meeting', requireAuthenticatedUser, requireTea
     const result = await ensureSessionMeeting(row.id, { allowBeforeStart: true });
     const httpStatus = result.status === 'not_found' ? 404
       : result.status === 'not_configured' ? 503
-        : result.status === 'failed' ? 502
-          : result.status === 'unavailable' ? 400
-            : 200;
+        : ['teacher_not_connected', 'creating', 'busy'].includes(result.status) ? 409
+          : ['failed', 'unknown'].includes(result.status) ? 502
+            : result.status === 'unavailable' ? 400
+              : 200;
     const joinUrl = result.joinUrl ?? result.session?.meeting_url ?? null;
     return res.status(httpStatus).json({
       status: result.status,
@@ -528,6 +755,11 @@ teacherRouter.post('/sessions/:id/meeting', requireAuthenticatedUser, requireTea
 
 async function ensureMeeting(row) {
   if (row.meeting_url) return row;
+  // Calendar invitations are only created for paid classes. Starting an
+  // approved-but-unpaid session must never email the student a Meet invite.
+  if (selectedMeetingProviderId() === 'google_calendar' && !['paid', 'completed'].includes(row.booking_status)) {
+    return row;
+  }
   await ensureSessionMeeting(row.id);
   return (await loadSession(row.teacher_id, row.id)) ?? row;
 }
@@ -778,21 +1010,33 @@ teacherRouter.delete('/sessions/:id', requireAuthenticatedUser, requireTeacher, 
       return res.status(404).json({ error: 'Class session not found.' });
     }
     const { rows } = await pool.query(
-      `DELETE FROM class_sessions cs
-       USING bookings b
-       WHERE cs.id = $1 AND cs.booking_id = b.id AND b.teacher_id = $2
-       RETURNING cs.id, cs.booking_id`,
+      `SELECT cs.id, cs.booking_id
+       FROM class_sessions cs
+       JOIN bookings b ON b.id = cs.booking_id
+       WHERE cs.id = $1 AND b.teacher_id = $2`,
       [req.params.id, req.auth.id],
     );
     if (!rows.length) return res.status(404).json({ error: 'Class session not found.' });
+    const meeting = await cancelSessionMeeting(rows[0].id, {
+      reason: 'The teacher deleted the class session.',
+    });
+    await pool.query('DELETE FROM class_sessions WHERE id = $1', [rows[0].id]);
     await writeAudit(req, {
       actorId: req.auth.id,
       event: 'class_session_deleted',
       module: 'live_classes',
       targetId: rows[0].id,
-      details: { bookingId: rows[0].booking_id },
+      details: {
+        bookingId: rows[0].booking_id,
+        calendarEventDeleted: meeting.calendarEventDeleted ?? false,
+        calendarError: meeting.error ?? null,
+      },
     });
-    return res.json({ message: 'Class session deleted.' });
+    return res.json({
+      message: 'Class session deleted.',
+      calendarEventDeleted: meeting.calendarEventDeleted ?? false,
+      calendarWarning: meeting.error ?? null,
+    });
   } catch (error) {
     return next(error);
   }
@@ -848,13 +1092,24 @@ teacherRouter.post('/sessions/:id/cancel', requireAuthenticatedUser, requireTeac
          AND status IN ('pending', 'approved')`,
       [req.params.id],
     );
+    const meeting = await cancelSessionMeeting(req.params.id, {
+      reason: 'The teacher cancelled the class.',
+    });
     await writeAudit(req, {
       actorId: req.auth.id,
       event: 'class_session_cancelled',
       module: 'live_classes',
       targetId: req.params.id,
+      details: {
+        calendarEventDeleted: meeting.calendarEventDeleted ?? false,
+        calendarError: meeting.error ?? null,
+      },
     });
-    return res.json({ message: 'Class cancelled.' });
+    return res.json({
+      message: 'Class cancelled.',
+      calendarEventDeleted: meeting.calendarEventDeleted ?? false,
+      calendarWarning: meeting.error ?? null,
+    });
   } catch (error) {
     return next(error);
   }

@@ -21,6 +21,7 @@ import { registerClassroomHandlers } from './realtime/classroom.js';
 import { razorpayConfigured } from './payments/razorpay.js';
 import { notificationConfiguration } from './notifications/notifier.js';
 import { selectedMeetingProviderId } from './meetings/provider.js';
+import { googleCalendarConfigurationStatus } from './integrations/googleCalendar.js';
 import { jaasConfigured } from './integrations/jaas.js';
 
 if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
@@ -85,7 +86,11 @@ app.get('/api/integrations/status', (_req, res) => {
       testMode: process.env.RAZORPAY_TEST_MODE !== 'false',
       webhook: Boolean(process.env.RAZORPAY_WEBHOOK_SECRET),
     },
-    meetings: { provider: selectedMeetingProviderId(), jaas: jaasConfigured() },
+    meetings: {
+      provider: selectedMeetingProviderId(),
+      jaas: jaasConfigured(),
+      googleCalendar: googleCalendarConfigurationStatus().configured,
+    },
     email: { configured: notifications.email.configured, missingKeys: notifications.email.missingKeys, provider: notifications.email.provider },
   });
 });

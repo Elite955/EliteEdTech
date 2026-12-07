@@ -9,7 +9,10 @@ let socket: Socket | null = null
 
 async function socketAuth(callback: (data: Record<string, unknown>) => void) {
   try {
-    const response = await fetch('/api/auth/socket-token', { credentials: 'include' })
+    const response = await fetch('/api/auth/socket-token', {
+      credentials: 'include',
+      headers: { 'X-Portal': 'admin' },
+    })
     if (!response.ok) throw new Error('Socket token request failed')
     const data = await response.json()
     callback({ portal: 'admin', token: data.token })
@@ -23,7 +26,8 @@ export function connectSocket(): Socket {
     socket = io(SOCKET_URL, {
       withCredentials: true,
       auth: socketAuth,
-      transports: ['websocket'],
+      transports: ['websocket', 'polling'],
+      tryAllTransports: true,
       reconnectionDelayMax: 10_000,
     })
   }

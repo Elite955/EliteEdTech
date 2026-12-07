@@ -95,7 +95,7 @@ export function RegisterPage() {
               <label className="block">
                 <span className="block text-sm font-medium text-slate-700 mb-1.5">Subjects you teach</span>
                 <input required value={form.subjects} onChange={set('subjects')} className="w-full px-4 py-2.5 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 outline-none" placeholder="Mathematics, Algebra" />
-                <span className="block text-xs text-slate-400 mt-1">Separate multiple subjects with commas.</span>
+                <span className="block text-sm text-slate-600 mt-1.5">Separate multiple subjects with commas.</span>
               </label>
               <label className="block sm:col-span-2">
                 <span className="block text-sm font-medium text-slate-700 mb-1.5">Short bio</span>

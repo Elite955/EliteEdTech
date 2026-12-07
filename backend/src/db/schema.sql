@@ -26,6 +26,27 @@ CREATE TABLE IF NOT EXISTS teacher_profiles (
   approved BOOLEAN NOT NULL DEFAULT false
 );
 
+-- One Google Calendar authorization per teacher. The refresh token is
+-- encrypted with FIELD_ENCRYPTION_KEY before it reaches Postgres.
+CREATE TABLE IF NOT EXISTS teacher_meeting_credentials (
+  teacher_id UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  provider TEXT NOT NULL DEFAULT 'google_calendar'
+    CHECK (provider IN ('google_calendar')),
+  google_email TEXT NOT NULL,
+  refresh_token_encrypted TEXT NOT NULL,
+  calendar_id TEXT NOT NULL DEFAULT 'primary',
+  scopes TEXT[] NOT NULL DEFAULT '{}',
+  status TEXT NOT NULL DEFAULT 'connected'
+    CHECK (status IN ('connected', 'revoked', 'error')),
+  connected_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  last_used_at TIMESTAMPTZ,
+  last_error TEXT
+);
+
+CREATE INDEX IF NOT EXISTS teacher_meeting_credentials_status_idx
+  ON teacher_meeting_credentials(status);
+
 -- Teachers choose their own rate within the published INR 0-4999 range.
 ALTER TABLE teacher_profiles DROP CONSTRAINT IF EXISTS teacher_profiles_hourly_rate_check;
 ALTER TABLE teacher_profiles ADD CONSTRAINT teacher_profiles_hourly_rate_check
@@ -173,7 +194,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS payments_bank_transfer_reference_idx
 CREATE TABLE IF NOT EXISTS class_sessions (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   booking_id UUID NOT NULL UNIQUE REFERENCES bookings(id),
-  meeting_provider TEXT NOT NULL DEFAULT 'google_meet',
+  meeting_provider TEXT NOT NULL DEFAULT 'google_calendar',
   meeting_url TEXT,
   meeting_creation_status TEXT NOT NULL DEFAULT 'not_created'
     CHECK (meeting_creation_status IN ('not_created', 'creating', 'created', 'failed', 'unknown')),
@@ -185,11 +206,22 @@ CREATE TABLE IF NOT EXISTS class_sessions (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-ALTER TABLE class_sessions ALTER COLUMN meeting_provider SET DEFAULT 'google_meet';
+ALTER TABLE class_sessions ALTER COLUMN meeting_provider SET DEFAULT 'google_calendar';
 
 ALTER TABLE class_sessions
   ADD COLUMN IF NOT EXISTS meeting_creation_status TEXT NOT NULL DEFAULT 'not_created'
   CHECK (meeting_creation_status IN ('not_created', 'creating', 'created', 'failed', 'unknown'));
+
+ALTER TABLE class_sessions
+  ADD COLUMN IF NOT EXISTS meeting_external_id TEXT,
+  ADD COLUMN IF NOT EXISTS meeting_calendar_id TEXT,
+  ADD COLUMN IF NOT EXISTS meeting_organizer_id UUID REFERENCES users(id),
+  ADD COLUMN IF NOT EXISTS meeting_code TEXT,
+  ADD COLUMN IF NOT EXISTS meeting_created_at TIMESTAMPTZ,
+  ADD COLUMN IF NOT EXISTS meeting_last_error TEXT;
+
+CREATE INDEX IF NOT EXISTS class_sessions_meeting_organizer_idx
+  ON class_sessions(meeting_organizer_id);
 
 CREATE TABLE IF NOT EXISTS attendance_records (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),

@@ -819,7 +819,7 @@ code, .mono { font-family: var(--font-mono); }
 .avail { margin-top: 4px; }
 
 .muted {
-  color: var(--muted);
+  color: var(--ink-2);
   font-size: 0.97rem;
 }
 
@@ -961,11 +961,11 @@ tr:last-child td { border-bottom: none; }
 .field label {
   display: block;
   font-family: var(--font-mono);
-  font-size: 0.84rem;
+  font-size: 0.88rem;
   font-weight: 500;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: var(--muted);
+  color: var(--ink-2);
   margin-bottom: 6px;
 }
 
@@ -993,8 +993,9 @@ tr:last-child td { border-bottom: none; }
 
 .field-hint {
   font-family: var(--font-mono);
-  font-size: 0.82rem;
-  color: var(--muted);
+  font-size: 0.88rem;
+  color: var(--ink-2);
+  line-height: 1.5;
   margin-top: 5px;
 }
 
@@ -1682,7 +1683,7 @@ select option {
 }
 
 .profile-readonly strong { font-size: 1.06rem; }
-.profile-readonly small { color: var(--muted); font-size: 0.88rem; }
+.profile-readonly small { color: var(--ink-2); font-size: 0.9rem; }
 
 @media (max-width: 560px) {
   .profile-grid { grid-template-columns: 1fr; }
@@ -1727,8 +1728,9 @@ select option {
 
 .profile-dialog-heading p:last-child {
   max-width: 48ch;
-  color: var(--muted);
-  font-size: 0.94rem;
+  color: var(--ink-2);
+  font-size: 0.98rem;
+  line-height: 1.55;
 }
 
 .profile-dialog-eyebrow {
@@ -1768,6 +1770,22 @@ select option {
 
 .profile-dialog .alert {
   margin-bottom: 14px;
+}
+
+.profile-dialog .field label {
+  color: var(--ink-2);
+  font-size: 0.88rem;
+}
+
+.profile-dialog .field-hint {
+  color: var(--ink-2);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.profile-dialog .profile-readonly span,
+.profile-dialog .profile-readonly small {
+  color: var(--ink-2);
 }
 
 .page-loader {
@@ -2025,27 +2043,30 @@ th,
 }
 
 .join-stage-mark {
-  width: 40px;
-  height: 40px;
-  flex: 0 0 40px;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
   display: grid;
   place-items: center;
-  color: var(--surface, var(--paper));
-  background: var(--accent-ink);
+  color: var(--accent-ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
   border-radius: 12px;
-  font-family: var(--font-display);
-  font-size: 1.1rem;
-  font-weight: 600;
 }
 
-.join-stage strong,
-.join-stage span {
+.join-stage-mark--meet {
+  border-color: #d9e2ec;
+}
+
+.join-stage-logo {
+  width: 24px;
+  height: 24px;
   display: block;
 }
 
-.join-stage strong { color: var(--ink); font-size: 1rem; }
-.join-stage span { margin-top: 2px; color: var(--muted); font-size: 0.85rem; }
-.join-dialog .muted { font-size: 0.85rem; }
+.join-stage-copy { min-width: 0; }
+.join-stage strong { display: block; color: var(--ink); font-size: 1rem; line-height: 1.35; }
+.join-dialog .muted { color: var(--ink-2); font-size: 0.9rem; }
 .join-dialog-actions { display: flex; justify-content: flex-end; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
 
 .join-dialog--embedded {
@@ -3493,8 +3514,8 @@ a.btn:hover {
 .field-label {
   display: block;
   margin-bottom: 6px;
-  color: var(--muted);
-  font-size: 0.9rem;
+  color: var(--ink-2);
+  font-size: 0.92rem;
 }
 
 .class-resources-dialog {
@@ -3527,9 +3548,10 @@ a.btn:hover {
 
 .class-resources-head span {
   display: block;
-  margin-top: 2px;
-  color: var(--muted);
-  font-size: 0.76rem;
+  margin-top: 3px;
+  color: var(--ink-2);
+  font-size: 0.84rem;
+  line-height: 1.45;
 }
 
 .class-resources-tabs {
@@ -3544,11 +3566,11 @@ a.btn:hover {
 .class-resources-tabs button {
   border: 0;
   border-radius: 6px;
-  padding: 5px 8px;
+  padding: 5px 9px;
   background: transparent;
-  color: var(--muted);
+  color: var(--ink-2);
   font: inherit;
-  font-size: 0.75rem;
+  font-size: 0.82rem;
   cursor: pointer;
 }
 
@@ -3561,10 +3583,11 @@ a.btn:hover {
 .class-resources-error {
   margin-top: 8px;
   border-radius: 7px;
-  padding: 6px 8px;
+  padding: 7px 9px;
   background: color-mix(in oklch, var(--bad) 10%, var(--paper));
   color: var(--bad);
-  font-size: 0.78rem;
+  font-size: 0.84rem;
+  line-height: 1.45;
 }
 
 .class-resources-list {
@@ -3578,8 +3601,9 @@ a.btn:hover {
 }
 
 .class-resources-empty {
-  color: var(--muted);
-  font-size: 0.8rem;
+  color: var(--ink-2);
+  font-size: 0.86rem;
+  line-height: 1.45;
 }
 
 .class-resources-item {
@@ -3618,12 +3642,12 @@ a.btn:hover {
 }
 
 .class-resources-item strong {
-  font-size: 0.82rem;
+  font-size: 0.86rem;
 }
 
 .class-resources-item span {
-  color: var(--muted);
-  font-size: 0.73rem;
+  color: var(--ink-2);
+  font-size: 0.8rem;
 }
 
 .class-resources-action {
@@ -3632,7 +3656,7 @@ a.btn:hover {
   border-radius: 7px;
   padding: 4px 9px;
   color: var(--accent-ink);
-  font-size: 0.75rem;
+  font-size: 0.82rem;
   font-weight: 600;
   text-decoration: none;
 }
@@ -3646,9 +3670,35 @@ a.btn:hover {
   margin-top: 9px;
 }
 
+.class-resources-status-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .class-resources-status {
-  color: var(--muted);
-  font-size: 0.73rem;
+  color: var(--ink-2);
+  font-size: 0.82rem;
+}
+
+.class-resources-status.is-live { color: #15803d; }
+.class-resources-status.is-offline { color: var(--bad); }
+
+.class-resources-retry {
+  border: 1px solid var(--line-2);
+  border-radius: 6px;
+  padding: 2px 8px;
+  color: var(--ink);
+  background: var(--paper);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.class-resources-retry:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
 }
 
 .class-resources-messages {
@@ -3677,8 +3727,8 @@ a.btn:hover {
 
 .class-resources-message span {
   display: block;
-  color: var(--muted);
-  font-size: 0.68rem;
+  color: var(--ink-2);
+  font-size: 0.76rem;
 }
 
 .class-resources-message.is-mine span {
@@ -3686,8 +3736,9 @@ a.btn:hover {
 }
 
 .class-resources-message p {
-  margin: 1px 0 0;
-  font-size: 0.8rem;
+  margin: 2px 0 0;
+  font-size: 0.86rem;
+  line-height: 1.45;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -3707,7 +3758,7 @@ a.btn:hover {
   background: var(--paper);
   color: var(--ink);
   font: inherit;
-  font-size: 0.8rem;
+  font-size: 0.86rem;
 }
 
 .class-resources-compose input:focus {

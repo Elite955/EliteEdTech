@@ -16,7 +16,7 @@ import {
 } from 'lucide-react'
 import { useAuth } from '../auth/useAuth'
 import { api } from '../lib/api'
-import { ProfileDialog } from './ProfileDialog'
+import { ProfileDialog, type ProfileDialogNotice } from './ProfileDialog'
 import { PageLoader } from './PageLoader'
 import EliteLoader, { waitForEliteLoader } from './EliteLoader'
 import GlobalChat from './GlobalChat'
@@ -53,6 +53,7 @@ export function TeacherLayout() {
   const [loggingOut, setLoggingOut] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
   const [profileDialogOpen, setProfileDialogOpen] = useState(false)
+  const [profileNotice, setProfileNotice] = useState<ProfileDialogNotice | null>(null)
   const profileButtonRef = useRef<HTMLButtonElement>(null)
   const [pendingBookings, setPendingBookings] = useState(0)
   const initial = user?.name?.charAt(0).toUpperCase() ?? 'T'
@@ -65,6 +66,27 @@ export function TeacherLayout() {
     setProfileDialogOpen(false)
     setChatOpen(false)
   }, [location.pathname])
+
+  useEffect(() => {
+    const params = new URLSearchParams(location.search)
+    const googleStatus = params.get('google')
+    if (!googleStatus) return
+    const message = params.get('message')
+    setProfileNotice(googleStatus === 'connected'
+      ? {
+        type: 'success',
+        message: 'Google Calendar connected. New paid classes will create a Meet link on your calendar.',
+      }
+      : {
+        type: 'error',
+        message: message || 'Google Calendar could not be connected. Please try again.',
+      })
+    setProfileDialogOpen(true)
+    params.delete('google')
+    params.delete('message')
+    const search = params.toString()
+    navigate({ pathname: location.pathname, search: search ? `?${search}` : '' }, { replace: true })
+  }, [])
 
   useEffect(() => {
     let active = true
@@ -204,7 +226,7 @@ export function TeacherLayout() {
           <span>Chat</span>
         </button>
       )}
-      {profileDialogOpen && <ProfileDialog returnFocusRef={profileButtonRef} onClose={() => setProfileDialogOpen(false)} />}
+      {profileDialogOpen && <ProfileDialog returnFocusRef={profileButtonRef} initialNotice={profileNotice} onClose={() => { setProfileDialogOpen(false); setProfileNotice(null) }} />}
       {chatOpen && <GlobalChat onClose={() => setChatOpen(false)} />}
       {loggingOut && <EliteLoader label="Signing out" />}
     </div>

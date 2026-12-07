@@ -7,6 +7,28 @@ import ClassResourcesPanel from './ClassResourcesPanel'
 const JITSI_DOMAIN = 'meet.jit.si'
 const jitsiApiPromises = new Map()
 
+function GoogleMeetLogo() {
+  return (
+    <svg className="join-stage-logo" viewBox="0 0 87.5 72" aria-hidden="true" focusable="false">
+      <path fill="#00832d" d="M49.5 36l8.53 9.75 11.47 7.33 2-17.02-2-16.64-11.69 6.44z" />
+      <path fill="#0066da" d="M0 51.5V66c0 3.315 2.685 6 6 6h14.5l3-10.96-3-9.54-9.95-3z" />
+      <path fill="#e94235" d="M20.5 0L0 20.5l10.55 3 9.95-3 2.95-9.41z" />
+      <path fill="#2684fc" d="M20.5 20.5H0v31h20.5z" />
+      <path fill="#00ac47" d="M82.6 8.68L69.5 19.42v33.66l13.16 10.79c1.97 1.54 4.85.135 4.85-2.37V11c0-2.535-2.945-3.925-4.91-2.32z" />
+      <path fill="#ffba00" d="M49.5 36v15.5h-29V72h43c3.315 0 6-2.685 6-6V53.08z" />
+      <path fill="#0066da" d="M63.5 0h-43v20.5h29V36l20-16.57V6c0-3.315-2.685-6-6-6z" />
+    </svg>
+  )
+}
+
+function VideoGlyph() {
+  return (
+    <svg className="join-stage-logo" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path fill="currentColor" d="M15 8.5V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2v-1.5l6 3.5V5l-6 3.5Z" />
+    </svg>
+  )
+}
+
 function loadJitsiApi(domain = JITSI_DOMAIN) {
   if (typeof window.JitsiMeetExternalAPI === 'function') return Promise.resolve()
   if (!jitsiApiPromises.has(domain)) {
@@ -126,9 +148,10 @@ export default function JoinClassDialog({ session, onClose }) {
     ? 'Jitsi Meet'
     : session.meeting_provider === 'zoom'
       ? 'Zoom'
-      : session.meeting_provider === 'google_meet'
+      : session.meeting_provider === 'google_meet' || session.meeting_provider === 'google_calendar'
         ? 'Google Meet'
         : 'video meeting'
+  const isGoogleMeet = providerName === 'Google Meet'
 
   return (
     <div className="join-dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
@@ -138,9 +161,7 @@ export default function JoinClassDialog({ session, onClose }) {
             <p className="join-dialog-label">Live class</p>
             <h2 id="join-dialog-title">Join your class</h2>
           </div>
-          <button type="button" className="icon-button" aria-label="Close join class dialog" onClick={onClose}>
           <button type="button" className="icon-button" aria-label="Close join class dialog" onClick={onClose}>&times;</button>
-          </button>
         </div>
 
         <p className="join-dialog-meta">
@@ -193,10 +214,11 @@ export default function JoinClassDialog({ session, onClose }) {
             ) : (
               <>
                 <div className="join-stage">
-                  <span className="join-stage-mark" aria-hidden="true">V</span>
-                  <div>
+                  <span className={`join-stage-mark${isGoogleMeet ? ' join-stage-mark--meet' : ''}`} aria-hidden="true">
+                    {isGoogleMeet ? <GoogleMeetLogo /> : <VideoGlyph />}
+                  </span>
+                  <div className="join-stage-copy">
                     <strong>{providerName} meeting ready</strong>
-                    <span>You are still inside the student portal.</span>
                   </div>
                 </div>
                 <a className="btn" href={state.joinUrl} target="_blank" rel="noopener noreferrer">

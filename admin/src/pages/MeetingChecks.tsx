@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import {
-  AlertTriangle, CalendarClock, CheckCircle2, Copy, ExternalLink, LoaderCircle,
-  Mail, RefreshCw, Video,
+  AlertTriangle, CalendarClock, CheckCircle2, Copy, ExternalLink, Link2, LoaderCircle,
+  Mail, RefreshCw, Trash2, Video, X,
 } from 'lucide-react'
 import { useAuth } from '../auth/useAuth'
 import { useSuccessBurst } from '../components/useSuccessBurst'
@@ -18,19 +18,28 @@ type NotificationSummary = {
   unknown: number
 }
 
+type TeacherCalendar = {
+  status: string
+  googleEmail: string | null
+  error?: string | null
+  connectedAt?: string | null
+}
+
 type MeetingSession = {
   id: string
   bookingId: string
   status: string
   bookingStatus: string
+  meetingProvider: string
   meetingUrl: string | null
   meetingCreationStatus: string
+  meetingLastError: string | null
   startsAt: string
   endsAt: string
   durationMinutes: number
   amount: number
   student: { id: string; name: string; email: string; phone: string | null }
-  teacher: { id: string; name: string; email: string; phone: string | null }
+  teacher: { id: string; name: string; email: string; phone: string | null; calendar?: TeacherCalendar }
   notifications: { email: NotificationSummary }
 }
 
@@ -41,14 +50,23 @@ type UnlinkedBooking = {
   ends_at: string
   amount: number
   student: { id: string; name: string }
-  teacher: { id: string; name: string }
+  teacher: { id: string; name: string; calendar?: TeacherCalendar }
+}
+
+type TeacherCalendarSummary = {
+  total: number
+  connected: number
+  revoked: number
+  errored: number
+  needsAttention: number
 }
 
 type MeetingChecksData = {
   generatedAt: string
   configuration: {
-    meetingProvider: ConfigurationFlag & { id: string; title: string }
+    meetingProvider: ConfigurationFlag & { id: string; title: string; perTeacher?: boolean }
     email: ConfigurationFlag
+    teacherCalendars?: TeacherCalendarSummary
   }
   sessions: MeetingSession[]
   unlinkedPaidBookings: UnlinkedBooking[]
@@ -133,6 +151,10 @@ export function MeetingChecks() {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState('')
+  const [manualSession, setManualSession] = useState<MeetingSession | null>(null)
+  const [manualUrl, setManualUrl] = useState('')
+  const [manualSaving, setManualSaving] = useState(false)
+  const [manualError, setManualError] = useState('')
 
   const load = useCallback(async (showSpinner = true) => {
     if (showSpinner) setLoading(true)
@@ -211,6 +233,57 @@ export function MeetingChecks() {
     }
   }
 
+  function openManualLink(session: MeetingSession) {
+    setManualSession(session)
+    setManualUrl(session.meetingUrl ?? '')
+    setManualError('')
+    setError('')
+    setNotice('')
+  }
+
+  async function saveManualLink(event: FormEvent) {
+    event.preventDefault()
+    if (!manualSession) return
+    setManualSaving(true)
+    setManualError('')
+    try {
+      const result = await api<{ warning?: string | null }>(
+        `/admin/live-classes/${manualSession.id}/meeting-link`,
+        { method: 'POST', body: JSON.stringify({ meetingUrl: manualUrl.trim() }) },
+      )
+      setNotice(result.warning || 'Manual meeting link saved.')
+      setManualSession(null)
+      playUiSound('success')
+      celebrate('Meeting link saved')
+      await load(false)
+    } catch (requestError) {
+      setManualError(getErrorMessage(requestError))
+      playUiSound('error')
+    } finally {
+      setManualSaving(false)
+    }
+  }
+
+  async function clearMeetingLink(session: MeetingSession) {
+    if (!window.confirm('Remove the meeting link for this class? Its Google Calendar event will also be deleted when possible.')) return
+    setBusy(`clear-link:${session.id}`)
+    setError('')
+    setNotice('')
+    try {
+      const result = await api<{ calendarWarning?: string | null }>(
+        `/admin/live-classes/${session.id}/meeting-link`,
+        { method: 'DELETE' },
+      )
+      setNotice(result.calendarWarning || 'Meeting link removed.')
+      await load(false)
+    } catch (requestError) {
+      setError(getErrorMessage(requestError))
+      playUiSound('error')
+    } finally {
+      setBusy('')
+    }
+  }
+
   const missingConfiguration = data
     ? [
       !data.configuration.meetingProvider.configured ? data.configuration.meetingProvider.title : null,
@@ -250,8 +323,33 @@ export function MeetingChecks() {
             state={data.configuration.meetingProvider}
             description={data.configuration.meetingProvider.id === 'jitsi'
               ? 'Generates a unique room on public Jitsi. Anyone with the link may join; the teacher should open it first and may need to authenticate.'
-              : 'Creates the one-to-one meeting link for each scheduled class.'}
+              : data.configuration.meetingProvider.id === 'google_calendar'
+                ? 'Creates each paid class on the teacher’s own Google Calendar and invites the student by email.'
+                : 'Creates the one-to-one meeting link for each scheduled class.'}
           />
+          {data.configuration.teacherCalendars && (
+            <article className="panel meeting-config-card">
+              <div className="meeting-config-top">
+                <span className="meeting-config-icon"><CalendarClock size={17} /></span>
+                <span className={`status-pill ${data.configuration.teacherCalendars.needsAttention ? 'status-pending' : 'status-sent'}`}>
+                  {data.configuration.teacherCalendars.needsAttention ? 'Needs attention' : 'All connected'}
+                </span>
+              </div>
+              <h3>Teacher Google Calendars</h3>
+              <p>
+                {data.configuration.teacherCalendars.connected} of {data.configuration.teacherCalendars.total} active teachers
+                {data.configuration.teacherCalendars.total === 1 ? ' has' : ' have'} connected their own Google account.
+              </p>
+              {data.configuration.teacherCalendars.needsAttention ? (
+                <div className="meeting-config-note missing">
+                  <AlertTriangle size={13} />
+                  <span>{data.configuration.teacherCalendars.needsAttention} teacher{data.configuration.teacherCalendars.needsAttention === 1 ? '' : 's'} must connect Google Calendar before new paid links can be created.</span>
+                </div>
+              ) : (
+                <span className="meeting-config-note"><CheckCircle2 size={13} /> Ready for new paid classes</span>
+              )}
+            </article>
+          )}
           <ConfigurationCard
             title="Email"
             icon={<Mail size={17} />}
@@ -303,9 +401,19 @@ export function MeetingChecks() {
                       <strong className="table-primary">{session.teacher.name}</strong>
                       <small className="table-secondary">{session.teacher.email}</small>
                       <small className="table-secondary">{session.teacher.phone || 'No phone'}</small>
+                      <small className="table-secondary">
+                        Calendar: {session.teacher.calendar?.status === 'connected'
+                          ? (session.teacher.calendar.googleEmail || 'Connected')
+                          : 'Not connected'}
+                      </small>
                     </td>
                     <td>
                       <span className={`status-pill ${meetingClass(session)}`}>{meetingLabel(session)}</span>
+                      {session.meetingProvider === 'manual' && <small className="table-secondary">Manual link</small>}
+                      {session.meetingProvider === 'google_calendar' && <small className="table-secondary">Google Calendar</small>}
+                      {session.meetingLastError && (
+                        <small className="table-secondary" title={session.meetingLastError}>{session.meetingLastError}</small>
+                      )}
                       {session.meetingUrl && (
                         <div className="meeting-link-row">
                           <a className="table-action" href={session.meetingUrl} target="_blank" rel="noreferrer"><ExternalLink size={12} /> Open</a>
@@ -327,6 +435,24 @@ export function MeetingChecks() {
                             onClick={() => void runAction(session.id, 'create-meeting')}
                           >
                             {busy === `create-meeting:${session.id}` ? 'Creating' : 'Create link'}
+                          </button>
+                        )}
+                        {canManage && (
+                          <button
+                            className="table-action"
+                            disabled={busy !== '' || manualSaving || ['cancelled', 'rejected'].includes(session.bookingStatus) || ['cancelled'].includes(session.status)}
+                            onClick={() => openManualLink(session)}
+                          >
+                            <Link2 size={12} /> {session.meetingUrl ? 'Replace link' : 'Paste link'}
+                          </button>
+                        )}
+                        {canManage && session.meetingUrl && (
+                          <button
+                            className="table-action danger-action"
+                            disabled={busy !== '' || manualSaving}
+                            onClick={() => void clearMeetingLink(session)}
+                          >
+                            <Trash2 size={12} /> Remove
                           </button>
                         )}
                         {canManage && (
@@ -382,6 +508,51 @@ export function MeetingChecks() {
 
       {data && (
         <p className="meeting-generated">Last checked {new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: IST_ZONE }).format(new Date(data.generatedAt))} IST</p>
+      )}
+
+      {manualSession && (
+        <div className="dialog-backdrop" role="presentation" onMouseDown={(event) => {
+          if (event.target === event.currentTarget && !manualSaving) setManualSession(null)
+        }}>
+          <section className="dialog" role="dialog" aria-modal="true" aria-labelledby="manual-link-title">
+            <div className="dialog-heading">
+              <div>
+                <p className="eyebrow">MEETING LINK</p>
+                <h3 id="manual-link-title">Paste a meeting link</h3>
+              </div>
+              <button type="button" className="icon-button" onClick={() => setManualSession(null)} disabled={manualSaving} aria-label="Close dialog">
+                <X size={17} />
+              </button>
+            </div>
+            <form className="dialog-form" onSubmit={(event) => void saveManualLink(event)}>
+              <p className="dialog-hint">
+                Use this when the teacher’s Google account is not connected or the provider failed. The student and teacher
+                will receive this link in their join details. Any existing Google Calendar event is removed when possible.
+              </p>
+              <label>
+                <span>Meeting URL</span>
+                <input
+                  type="url"
+                  inputMode="url"
+                  placeholder="https://meet.google.com/..."
+                  value={manualUrl}
+                  onChange={(event) => setManualUrl(event.target.value)}
+                  maxLength={500}
+                  required
+                  autoFocus
+                />
+                <small>Only full HTTPS links are accepted.</small>
+              </label>
+              {manualError && <div className="alert alert-error">{manualError}</div>}
+              <div className="dialog-actions">
+                <button type="button" className="secondary-button" onClick={() => setManualSession(null)} disabled={manualSaving}>Cancel</button>
+                <button type="submit" className="primary-button" disabled={manualSaving}>
+                  {manualSaving ? 'Saving…' : 'Save meeting link'}
+                </button>
+              </div>
+            </form>
+          </section>
+        </div>
       )}
     </div>
   )

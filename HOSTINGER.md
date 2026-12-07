@@ -162,10 +162,45 @@ Event: `payment.captured`.
 
 | Variable | Value |
 |---|---|
-| `MEETING_PROVIDER` | `jitsi` (free) or `google_meet` |
+| `MEETING_PROVIDER` | `google_calendar` (recommended), `google_meet`, or `jitsi` |
 | `JITSI_TEST_MODE` | `false` for production |
 | `JAAS_APP_ID` / `JAAS_API_KEY_ID` / `JAAS_PRIVATE_KEY` | optional, automatic Jitsi moderator |
-| `GOOGLE_MEET_CLIENT_ID` / `_CLIENT_SECRET` / `_REFRESH_TOKEN` | only for Google Meet |
+| `GOOGLE_CALENDAR_CLIENT_ID` / `_CLIENT_SECRET` | Google OAuth client used by every teacher |
+| `GOOGLE_CALENDAR_REDIRECT_URI` | optional; defaults to `PUBLIC_ORIGIN/api/teacher/integrations/google/callback` |
+| `GOOGLE_CALENDAR_ID` | usually `primary` |
+| `GOOGLE_CALENDAR_SEND_UPDATES` | `all` to email the student an invitation |
+| `TEACHER_PORTAL_URL` | optional; defaults to `PUBLIC_ORIGIN/teacher/` |
+| `GOOGLE_MEET_CLIENT_ID` / `_CLIENT_SECRET` / `_REFRESH_TOKEN` | legacy single Workspace account only |
+
+#### Per-teacher Google Calendar setup
+
+1. In Google Cloud Console, create a project and enable **Google Calendar API**.
+2. Configure the OAuth consent screen as **External**. Add the scopes
+   `openid`, `email`, and `https://www.googleapis.com/auth/calendar.events`.
+3. Create an **OAuth client ID** of type **Web application** with this exact
+   redirect URI:
+
+   ```
+   https://your-domain/api/teacher/integrations/google/callback
+   ```
+
+4. Set `PUBLIC_ORIGIN=https://your-domain` and the
+   `GOOGLE_CALENDAR_CLIENT_ID` / `GOOGLE_CALENDAR_CLIENT_SECRET` values in
+   hPanel, then redeploy.
+5. Each teacher signs in, opens **Profile**, and clicks **Connect Google
+   Calendar** once. Their refresh token is encrypted with
+   `FIELD_ENCRYPTION_KEY`; never rotate that key after teachers connect.
+6. Publish the OAuth app to **Production** before real use. Testing-mode
+   refresh tokens expire after 7 days. An unverified External app shows a
+   warning and is capped at 100 users.
+
+New paid classes create one Calendar event on that teacher's calendar and send
+the student a normal invitation. The teacher is the Meet host. With the default
+`TRUSTED` access type, invited students signed in to a Google account join
+directly; guests without a Google account can join after the teacher admits
+them. Consumer Gmail limits apply: 1:1 calls last up to 24 hours,
+3+ participant calls up to 60 minutes, and Calendar-created meetings use the
+`TRUSTED` access type (no `OPEN` without Google Workspace).
 
 Do **not** set `VITE_*` variables in hPanel. The build script sets the portal
 paths to `/student/`, `/teacher/`, and `/admin/` automatically.

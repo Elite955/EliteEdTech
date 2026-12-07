@@ -9,7 +9,14 @@ let socket = null
 
 async function socketAuth(callback) {
   try {
-    const response = await fetch('/api/auth/socket-token', { credentials: 'include' })
+    // The portal cookie must be chosen explicitly: on the single-domain
+    // deployment several portal cookies can exist in one browser, and the
+    // server otherwise picks the first one (admin before teacher before
+    // student), handing this socket a token for the wrong account.
+    const response = await fetch('/api/auth/socket-token', {
+      credentials: 'include',
+      headers: { 'X-Portal': 'student' },
+    })
     if (!response.ok) throw new Error('Socket token request failed')
     const data = await response.json()
     callback({ portal: 'student', token: data.token })
@@ -23,7 +30,8 @@ export function connectSocket() {
   socket = io(SOCKET_URL, {
     withCredentials: true,
     auth: socketAuth,
-    transports: ['websocket'],
+    transports: ['websocket', 'polling'],
+    tryAllTransports: true,
     reconnectionDelayMax: 10_000,
   })
   return socket

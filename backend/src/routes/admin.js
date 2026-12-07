@@ -8,9 +8,16 @@ import { hasPermission, requireAdmin, requirePermission } from '../security/auth
 import { sendPasswordResetEmail } from '../security/passwordReset.js';
 import { createFullRefund, getRefundStatus, isRazorpayTestConfigured } from '../integrations/razorpay.js';
 import { ProviderError } from '../integrations/providerError.js';
-import { createSelectedMeeting, meetingProviderConfigurationStatus, selectedMeetingProviderId } from '../meetings/provider.js';
+import { meetingProviderConfigurationStatus, selectedMeetingProviderId } from '../meetings/provider.js';
 import { createPdfReport, createXlsxReport, getAdminSummaryRows } from '../reports/adminSummaryReport.js';
-import { ensureSessionMeeting, loadMeetingChecks, sendSessionJoinDetails } from '../meetings/service.js';
+import {
+  cancelSessionMeeting,
+  ensureSessionMeeting,
+  loadMeetingChecks,
+  sendSessionJoinDetails,
+  setManualMeetingLink,
+  syncSessionCalendarEvent,
+} from '../meetings/service.js';
 
 export const adminRouter = Router();
 
@@ -442,69 +449,29 @@ adminRouter.get('/refunds/:id/status', requireAdmin, requirePermission('refunds'
 adminRouter.post('/live-classes/:id/test-meeting', requireAdmin, requirePermission('live_classes', 'manage'), providerActionLimiter, async (req, res, next) => {
   const sessionId = z.string().uuid().safeParse(req.params.id);
   if (!sessionId.success) return validationError(res, sessionId.error);
-  const providerConfiguration = meetingProviderConfigurationStatus({ testModeOnly: true });
-  if (!providerConfiguration.configured) {
-    return res.status(503).json({
-      error: `${providerConfiguration.title} link creation is disabled.`,
-      missingKeys: providerConfiguration.missingKeys,
-    });
-  }
   try {
-    const client = await pool.connect();
-    let session;
-    try {
-      await client.query('BEGIN');
-      const result = await client.query(
-        `SELECT cs.id, cs.status, cs.meeting_url, cs.meeting_creation_status, b.starts_at
-         FROM class_sessions cs JOIN bookings b ON b.id = cs.booking_id
-         WHERE cs.id = $1 FOR UPDATE OF cs`,
-        [sessionId.data],
-      );
-      if (!result.rowCount) {
-        await client.query('ROLLBACK');
-        return res.status(404).json({ error: 'Class session not found.' });
-      }
-      session = result.rows[0];
-      if (session.status !== 'scheduled') {
-        await client.query('ROLLBACK');
-        return res.status(409).json({ error: 'A test meeting can only be created for a scheduled class.' });
-      }
-      if (session.meeting_url || ['creating', 'created', 'unknown'].includes(session.meeting_creation_status)) {
-        await client.query('ROLLBACK');
-        return res.status(409).json({ error: `Meeting creation cannot be repeated while its status is "${session.meeting_creation_status}".` });
-      }
-      if (new Date(session.starts_at) <= new Date()) {
-        await client.query('ROLLBACK');
-        return res.status(400).json({ error: 'A test meeting can only be created before the class start time.' });
-      }
-      await client.query(
-        `UPDATE class_sessions SET meeting_creation_status = 'creating' WHERE id = $1`,
-        [session.id],
-      );
-      await client.query('COMMIT');
-    } catch (error) {
-      await client.query('ROLLBACK');
-      throw error;
-    } finally { client.release(); }
-
-    let meeting;
-    try {
-      meeting = await createSelectedMeeting({ testModeOnly: true });
-    } catch (error) {
-      if (!(error instanceof ProviderError)) return next(error);
-      const status = error.outcomeUncertain ? 'unknown' : 'failed';
-      await pool.query(`UPDATE class_sessions SET meeting_creation_status = $2 WHERE id = $1`, [session.id, status]);
-      await writeAudit(req, { event: 'meeting_test_link_requested', module: 'live_classes', targetId: session.id, details: { provider: providerConfiguration.id, status } });
-      return res.status(error.status).json({ error: error.message, status });
+    const result = await ensureSessionMeeting(sessionId.data, { allowBeforeStart: true });
+    await writeAudit(req, {
+      event: 'meeting_link_requested',
+      module: 'live_classes',
+      targetId: sessionId.data,
+      details: { status: result.status, missingKeys: result.missingKeys ?? [] },
+    });
+    if (result.status === 'not_found') return res.status(404).json({ error: result.error });
+    if (result.status === 'not_configured') {
+      return res.status(503).json({ error: result.error, missingKeys: result.missingKeys ?? [] });
     }
-    await pool.query(
-      `UPDATE class_sessions
-       SET meeting_provider = $2, meeting_url = $3, meeting_creation_status = 'created'
-       WHERE id = $1 AND meeting_creation_status = 'creating'`,
-      [session.id, meeting.provider, meeting.joinUrl],
-    );
-    await writeAudit(req, { event: 'meeting_test_link_requested', module: 'live_classes', targetId: session.id, details: { provider: meeting.provider, status: 'created' } });
-    return res.status(201).json({ id: meeting.id, status: 'created', joinUrl: meeting.joinUrl });
+    if (['teacher_not_connected', 'unavailable', 'busy', 'creating'].includes(result.status)) {
+      return res.status(409).json({ error: result.error, status: result.status });
+    }
+    if (['failed', 'unknown'].includes(result.status)) {
+      return res.status(502).json({ error: result.error, status: result.status });
+    }
+    return res.status(201).json({
+      id: result.meetingId ?? null,
+      status: 'created',
+      joinUrl: result.session?.meeting_url ?? result.joinUrl ?? null,
+    });
   } catch (error) { return next(error); }
 });
 
@@ -560,12 +527,26 @@ adminRouter.post('/bookings/:id/record-bank-transfer', requireAdmin, requirePerm
       await client.query('ROLLBACK');
       return res.status(409).json({ error: 'The booking status changed. Refresh and verify the payment before retrying.' });
     }
-    const sessionResult = await client.query(
-      `INSERT INTO class_sessions (booking_id, meeting_provider, status)
-       VALUES ($1, $2, 'scheduled') RETURNING id`,
-      [booking.id, selectedMeetingProviderId()],
+    const existingSession = await client.query(
+      `SELECT id FROM class_sessions WHERE booking_id = $1 FOR UPDATE`,
+      [booking.id],
     );
-    session = sessionResult.rows[0];
+    if (existingSession.rowCount) {
+      // Approval already reserved the session. Reuse it so the booking's
+      // UNIQUE class_session row is not inserted twice at payment time.
+      session = existingSession.rows[0];
+      await client.query(
+        `UPDATE class_sessions SET meeting_provider = $2 WHERE id = $1`,
+        [session.id, selectedMeetingProviderId()],
+      );
+    } else {
+      const sessionResult = await client.query(
+        `INSERT INTO class_sessions (booking_id, meeting_provider, status)
+         VALUES ($1, $2, 'scheduled') RETURNING id`,
+        [booking.id, selectedMeetingProviderId()],
+      );
+      session = sessionResult.rows[0];
+    }
     await client.query(
       `INSERT INTO audit_logs (actor_id, event, module, target_id, ip_address, user_agent, details)
        VALUES ($1, 'bank_transfer_recorded', 'transactions', $2, $3, $4, $5)`,
@@ -591,7 +572,6 @@ adminRouter.post('/bookings/:id/record-bank-transfer', requireAdmin, requirePerm
   try {
     const joinDetails = await sendSessionJoinDetails(session.id, {
       allowBeforeStart: true,
-      testModeOnly: true,
       directMeetingLinkForStudent: true,
       studentOnly: true,
     });
@@ -624,14 +604,14 @@ adminRouter.post('/live-classes/:id/create-meeting', requireAdmin, requirePermis
   const sessionId = z.string().uuid().safeParse(req.params.id);
   if (!sessionId.success) return validationError(res, sessionId.error);
   try {
-    const result = await ensureSessionMeeting(sessionId.data, { allowBeforeStart: true, testModeOnly: true });
+    const result = await ensureSessionMeeting(sessionId.data, { allowBeforeStart: true });
     const details = { status: result.status, missingKeys: result.missingKeys ?? [] };
     await writeAudit(req, { event: 'class_meeting_created', module: 'live_classes', targetId: sessionId.data, details });
     if (result.status === 'not_found') return res.status(404).json({ error: result.error });
     if (result.status === 'not_configured') {
       return res.status(503).json({ error: result.error, missingKeys: result.missingKeys ?? [] });
     }
-    if (['unavailable', 'busy', 'creating'].includes(result.status)) {
+    if (['teacher_not_connected', 'unavailable', 'busy', 'creating'].includes(result.status)) {
       return res.status(409).json({ error: result.error, status: result.status });
     }
     if (['failed', 'unknown'].includes(result.status)) {
@@ -651,7 +631,6 @@ adminRouter.post('/live-classes/:id/send-join-details', requireAdmin, requirePer
   try {
     const result = await sendSessionJoinDetails(sessionId.data, {
       allowBeforeStart: true,
-      testModeOnly: true,
       directMeetingLinkForStudent: true,
     });
     const details = {
@@ -674,6 +653,78 @@ adminRouter.post('/live-classes/:id/send-join-details', requireAdmin, requirePer
       });
     }
     return res.json(result);
+  } catch (error) { return next(error); }
+});
+
+const manualMeetingLinkSchema = z.object({
+  meetingUrl: z.string().trim().max(500).url().refine((value) => {
+    try {
+      return new URL(value).protocol === 'https:';
+    } catch {
+      return false;
+    }
+  }, 'Enter a full HTTPS meeting link.'),
+});
+
+adminRouter.post('/live-classes/:id/meeting-link', requireAdmin, requirePermission('live_classes', 'manage'), providerActionLimiter, async (req, res, next) => {
+  const sessionId = z.string().uuid().safeParse(req.params.id);
+  if (!sessionId.success) return validationError(res, sessionId.error);
+  const parsed = manualMeetingLinkSchema.safeParse(req.body ?? {});
+  if (!parsed.success) return validationError(res, parsed.error);
+  try {
+    const result = await setManualMeetingLink(sessionId.data, parsed.data.meetingUrl);
+    if (result.status === 'not_found') return res.status(404).json({ error: result.error });
+    if (result.status === 'unavailable') return res.status(409).json({ error: result.error });
+    await writeAudit(req, {
+      event: 'class_meeting_link_manual',
+      module: 'live_classes',
+      targetId: sessionId.data,
+      details: { meetingUrl: parsed.data.meetingUrl },
+    });
+    return res.json({
+      status: 'created',
+      joinUrl: result.joinUrl,
+      warning: result.warning ?? null,
+    });
+  } catch (error) { return next(error); }
+});
+
+adminRouter.delete('/live-classes/:id/meeting-link', requireAdmin, requirePermission('live_classes', 'manage'), providerActionLimiter, async (req, res, next) => {
+  const sessionId = z.string().uuid().safeParse(req.params.id);
+  if (!sessionId.success) return validationError(res, sessionId.error);
+  try {
+    const result = await cancelSessionMeeting(sessionId.data, {
+      reason: 'An administrator cleared the class meeting link.',
+    });
+    if (result.status === 'not_found') return res.status(404).json({ error: result.error });
+    await writeAudit(req, {
+      event: 'class_meeting_link_cleared',
+      module: 'live_classes',
+      targetId: sessionId.data,
+      details: { calendarEventDeleted: result.calendarEventDeleted ?? false, calendarError: result.error ?? null },
+    });
+    return res.json({
+      status: 'cleared',
+      calendarEventDeleted: result.calendarEventDeleted ?? false,
+      calendarWarning: result.error ?? null,
+    });
+  } catch (error) { return next(error); }
+});
+
+adminRouter.post('/live-classes/:id/sync-calendar', requireAdmin, requirePermission('live_classes', 'manage'), providerActionLimiter, async (req, res, next) => {
+  const sessionId = z.string().uuid().safeParse(req.params.id);
+  if (!sessionId.success) return validationError(res, sessionId.error);
+  try {
+    const result = await syncSessionCalendarEvent(sessionId.data);
+    if (result.status === 'not_found') return res.status(404).json({ error: result.error });
+    if (result.status === 'failed') return res.status(502).json({ error: result.error, status: result.status });
+    await writeAudit(req, {
+      event: 'class_calendar_synced',
+      module: 'live_classes',
+      targetId: sessionId.data,
+      details: { status: result.status, eventId: result.eventId ?? null },
+    });
+    return res.json({ status: result.status, eventId: result.eventId ?? null });
   } catch (error) { return next(error); }
 });
 
@@ -1246,11 +1297,34 @@ async function moduleRows(module) {
       )).rows;
     case 'integrations':
       {
-        const meetingProvider = meetingProviderConfigurationStatus({ testModeOnly: true });
+        const meetingProvider = meetingProviderConfigurationStatus();
+        const calendarRows = meetingProvider.id === 'google_calendar'
+          ? (await pool.query(
+            `SELECT COUNT(*)::int AS total,
+                    COUNT(*) FILTER (WHERE tmc.status = 'connected')::int AS connected,
+                    COUNT(*) FILTER (WHERE tmc.status <> 'connected' OR tmc.teacher_id IS NULL)::int AS needs_attention
+             FROM users u
+             LEFT JOIN teacher_meeting_credentials tmc ON tmc.teacher_id = u.id
+             WHERE u.role = 'teacher' AND u.status = 'active'`,
+          )).rows
+          : [];
+        const calendars = calendarRows[0] ?? null;
         return [
           { id: 'database', title: 'PostgreSQL', status: process.env.DATABASE_URL ? 'credentials_present' : 'missing_credentials', created_at: new Date().toISOString(), data: { provider: 'PostgreSQL', credentialsPresent: Boolean(process.env.DATABASE_URL) } },
           { id: 'payments', title: 'Razorpay test mode', status: isRazorpayTestConfigured() ? 'test_mode_ready' : 'disabled', created_at: new Date().toISOString(), data: { provider: 'Razorpay', testMode: isRazorpayTestConfigured(), capabilities: 'Full test-mode refunds only; live keys and production requests are disabled.' } },
-          { id: 'meeting_provider', title: meetingProvider.title, status: meetingProvider.configured ? 'test_mode_ready' : 'disabled', created_at: new Date().toISOString(), data: { provider: meetingProvider.id, testMode: true, missingKeys: meetingProvider.missingKeys, capabilities: meetingProvider.id === 'jitsi' ? 'Generates unique room links on public meet.jit.si; anyone with the link may join.' : 'Creates meeting links through the selected provider in development/test mode.' } },
+          { id: 'meeting_provider', title: meetingProvider.title, status: meetingProvider.configured ? 'ready' : 'disabled', created_at: new Date().toISOString(), data: { provider: meetingProvider.id, missingKeys: meetingProvider.missingKeys, perTeacher: meetingProvider.perTeacher ?? false, capabilities: meetingProvider.id === 'jitsi' ? 'Generates unique room links on public meet.jit.si; anyone with the link may join.' : meetingProvider.id === 'google_calendar' ? 'Creates one Calendar event and Meet link per teacher using that teacher’s own Google account.' : 'Creates meeting links through the platform Google Workspace account.' } },
+          ...(calendars ? [{
+            id: 'teacher_calendars',
+            title: 'Teacher Google Calendars',
+            status: calendars.needs_attention ? 'needs_attention' : 'connected',
+            created_at: new Date().toISOString(),
+            data: {
+              totalTeachers: calendars.total,
+              connected: calendars.connected,
+              needsAttention: calendars.needs_attention,
+              capabilities: 'Teachers connect their own Google account once. New paid classes create events on that teacher’s calendar.',
+            },
+          }] : []),
           { id: 'email', title: 'Nodemailer SMTP', status: process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASSWORD ? 'credentials_present' : 'missing_credentials', created_at: new Date().toISOString(), data: { provider: 'Nodemailer', credentialsPresent: Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASSWORD), capabilities: 'Password reset email is implemented; bulk notifications are not.' } },
         ];
       }
@@ -1372,6 +1446,11 @@ adminRouter.patch('/modules/:module/:id', requireAdmin, async (req, res, next) =
         return res.status(400).json({ error: 'Select a valid class status.' });
       }
       result = await pool.query('UPDATE class_sessions SET status = $2 WHERE id = $1 RETURNING id', [req.params.id, input.data.status]);
+      if (result.rowCount && input.data.status === 'cancelled') {
+        await cancelSessionMeeting(req.params.id, {
+          reason: 'An administrator cancelled the class.',
+        });
+      }
     } else if (module === 'chat_moderation') {
       if (!['visible', 'hidden', 'deleted'].includes(input.data.status ?? '')) {
         return res.status(400).json({ error: 'Select a valid moderation status.' });
@@ -1435,6 +1514,15 @@ adminRouter.delete('/modules/:module/:id', requireAdmin, async (req, res, next) 
       return res.json({ message: 'Recording removed.' });
     }
 
+    const { rows: existingRows } = await pool.query(
+      `SELECT id FROM class_sessions WHERE id = $1`,
+      [req.params.id],
+    );
+    if (!existingRows.length) return res.status(404).json({ error: 'Class session not found.' });
+    const meeting = await cancelSessionMeeting(req.params.id, {
+      reason: 'An administrator deleted the class session.',
+    });
+
     const { rows } = await pool.query(
       `DELETE FROM class_sessions WHERE id = $1 RETURNING booking_id`,
       [req.params.id],
@@ -1444,9 +1532,17 @@ adminRouter.delete('/modules/:module/:id', requireAdmin, async (req, res, next) 
       event: 'class_session_deleted',
       module,
       targetId: req.params.id,
-      details: { bookingId: rows[0].booking_id },
+      details: {
+        bookingId: rows[0].booking_id,
+        calendarEventDeleted: meeting.calendarEventDeleted ?? false,
+        calendarError: meeting.error ?? null,
+      },
     });
-    return res.json({ message: 'Class session deleted.' });
+    return res.json({
+      message: 'Class session deleted.',
+      calendarEventDeleted: meeting.calendarEventDeleted ?? false,
+      calendarWarning: meeting.error ?? null,
+    });
   } catch (error) { return next(error); }
 });
 
@@ -1466,8 +1562,23 @@ adminRouter.post('/live-classes/:id/cancel', requireAdmin, requirePermission('li
       `UPDATE bookings SET status = 'cancelled' WHERE id = $1 AND status IN ('pending', 'approved')`,
       [rows[0].booking_id],
     );
-    await writeAudit(req, { event: 'class_session_cancelled', module: 'live_classes', targetId: req.params.id });
-    return res.json({ message: 'Class cancelled.' });
+    const meeting = await cancelSessionMeeting(req.params.id, {
+      reason: 'An administrator cancelled the class.',
+    });
+    await writeAudit(req, {
+      event: 'class_session_cancelled',
+      module: 'live_classes',
+      targetId: req.params.id,
+      details: {
+        calendarEventDeleted: meeting.calendarEventDeleted ?? false,
+        calendarError: meeting.error ?? null,
+      },
+    });
+    return res.json({
+      message: 'Class cancelled.',
+      calendarEventDeleted: meeting.calendarEventDeleted ?? false,
+      calendarWarning: meeting.error ?? null,
+    });
   } catch (error) { return next(error); }
 });
 

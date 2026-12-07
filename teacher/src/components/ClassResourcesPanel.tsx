@@ -52,8 +52,9 @@ export function ClassResourcesPanel({
   const [draft, setDraft] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const [connected, setConnected] = useState(false)
+  const [chatState, setChatState] = useState<'connecting' | 'live' | 'offline'>('connecting')
   const chatEndRef = useRef<HTMLDivElement>(null)
+  const retryJoinRef = useRef<(() => void) | null>(null)
 
   useEffect(() => {
     let active = true
@@ -74,33 +75,47 @@ export function ClassResourcesPanel({
     const socket = connectSocket()
     let active = true
     function joinChat() {
-      setConnected(false)
-      socket.emit('class:join', { sessionId }, (response: { ok?: boolean; error?: string } | undefined) => {
-        if (!active) return
-        if (!response?.ok) {
-          setError(response?.error || 'The class chat could not be opened.')
-          return
-        }
-        setConnected(true)
-      })
+      setChatState('connecting')
+      socket.timeout(8000).emit(
+        'class:join',
+        { sessionId },
+        (timeoutError: Error | null, response?: { ok?: boolean; error?: string }) => {
+          if (!active) return
+          if (timeoutError || !response?.ok) {
+            setChatState('offline')
+            setError(response?.error || 'Private chat did not connect. Check your connection and retry.')
+            return
+          }
+          setChatState('live')
+          setError('')
+        },
+      )
     }
+    retryJoinRef.current = joinChat
     function onMessage(message: ClassMessage) {
       if (message.session_id !== sessionId) return
       setMessages((current) => [...current, message])
     }
-    function onDisconnect() { setConnected(false) }
+    function onDisconnect() { setChatState('connecting') }
+    function onConnectError(error: Error) {
+      setChatState('offline')
+      setError(`Private chat could not connect: ${error?.message || 'connection failed'}`)
+    }
     function onChatError(payload: { message?: string }) {
       setError(payload?.message || 'The class chat could not be updated.')
     }
     socket.on('connect', joinChat)
+    socket.on('connect_error', onConnectError)
     socket.on('disconnect', onDisconnect)
     socket.on('class:message:new', onMessage)
     socket.on('class:error', onChatError)
     if (socket.connected) joinChat()
     return () => {
       active = false
+      retryJoinRef.current = null
       if (socket.connected) socket.emit('class:leave', { sessionId })
       socket.off('connect', joinChat)
+      socket.off('connect_error', onConnectError)
       socket.off('disconnect', onDisconnect)
       socket.off('class:message:new', onMessage)
       socket.off('class:error', onChatError)
@@ -110,6 +125,16 @@ export function ClassResourcesPanel({
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ block: 'nearest' })
   }, [messages, tab])
+
+  function retryChat() {
+    setError('')
+    const socket = connectSocket()
+    if (socket.connected) {
+      retryJoinRef.current?.()
+      return
+    }
+    socket.connect()
+  }
 
   async function uploadFile() {
     if (!file) {
@@ -301,7 +326,7 @@ export function ClassResourcesPanel({
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-xs font-medium text-slate-900">{material.title}</p>
-                  <p className="truncate text-[11px] text-slate-500">
+                  <p className="truncate text-xs text-slate-600">
                     {material.external_url || `${material.filename} - ${formatBytes(material.size_bytes)}`}
                   </p>
                 </div>
@@ -340,9 +365,24 @@ export function ClassResourcesPanel({
         </div>
       ) : (
         <div className="mt-3">
-          <div className="flex items-center gap-1.5 text-[11px] text-slate-500">
-            <MessageCircle size={12} />
-            {connected ? 'Private chat is live' : 'Connecting to private chat...'}
+          <div className="flex items-center gap-2 text-xs">
+            <MessageCircle size={13} className={chatState === 'live' ? 'text-green-700' : 'text-slate-500'} />
+            <span className={chatState === 'live' ? 'text-green-700' : chatState === 'offline' ? 'text-red-700' : 'text-slate-600'}>
+              {chatState === 'live'
+                ? 'Private chat is live'
+                : chatState === 'offline'
+                  ? 'Private chat is offline'
+                  : 'Connecting to private chat...'}
+            </span>
+            {chatState === 'offline' && (
+              <button
+                type="button"
+                onClick={retryChat}
+                className="rounded border border-slate-300 px-2 py-0.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
+              >
+                Retry
+              </button>
+            )}
           </div>
           <div className="mt-2 max-h-48 space-y-1.5 overflow-y-auto rounded-lg bg-slate-50 p-2">
             {messages.length === 0 && <p className="text-xs text-slate-500">No messages yet. Say hello.</p>}
@@ -351,7 +391,7 @@ export function ClassResourcesPanel({
                 key={message.id}
                 className={`max-w-[85%] rounded-lg px-2.5 py-1.5 text-xs ${message.sender_role === 'teacher' ? 'ml-auto bg-blue-600 text-white' : 'bg-white text-slate-800'}`}
               >
-                <p className={message.sender_role === 'teacher' ? 'text-[10px] text-blue-100' : 'text-[10px] text-slate-500'}>
+                <p className={message.sender_role === 'teacher' ? 'text-[11px] text-blue-100' : 'text-[11px] text-slate-600'}>
                   {message.sender_name}
                 </p>
                 <p className="whitespace-pre-wrap break-words">{message.content}</p>
@@ -376,7 +416,7 @@ export function ClassResourcesPanel({
             <button
               type="button"
               onClick={sendMessage}
-              disabled={!draft.trim() || !connected}
+              disabled={!draft.trim() || chatState !== 'live'}
               className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-50"
             >
               <Send size={13} /> Send

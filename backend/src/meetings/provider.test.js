@@ -13,7 +13,7 @@ const jitsiEnv = {
 };
 
 test('Jitsi requires an explicit opt-in and works in production', () => {
-  assert.equal(selectedMeetingProviderId({}), 'google_meet');
+  assert.equal(selectedMeetingProviderId({}), 'google_calendar');
   assert.equal(meetingProviderConfigurationStatus({ env: jitsiEnv }).configured, true);
   assert.equal(
     meetingProviderConfigurationStatus({ env: { ...jitsiEnv, NODE_ENV: 'production' } }).configured,
@@ -24,6 +24,23 @@ test('Jitsi requires an explicit opt-in and works in production', () => {
     false,
   );
 });
+
+test('The default Google Calendar provider is configured by the shared OAuth client', () => {
+  const env = {
+    GOOGLE_CALENDAR_CLIENT_ID: 'client-id',
+    GOOGLE_CALENDAR_CLIENT_SECRET: 'client-secret',
+    PUBLIC_ORIGIN: 'https://elite.example.com',
+  };
+  const configuration = meetingProviderConfigurationStatus({ env });
+  assert.equal(configuration.id, 'google_calendar');
+  assert.equal(configuration.configured, true);
+  assert.equal(configuration.perTeacher, true);
+  assert.equal(
+    meetingProviderConfigurationStatus({ env: { ...env, GOOGLE_CALENDAR_CLIENT_ID: '' } }).configured,
+    false,
+  );
+});
+
 
 test('Jitsi links use unique random public rooms without calling a provider API', async () => {
   let seed = 1;
