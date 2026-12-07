@@ -126,7 +126,7 @@ dev servers. The Hostinger build sets them automatically:
 1. Student selects an availability window and requests a slot.
 2. Teacher approves or rejects the request. If Razorpay is unavailable, an admin can record a bank transfer instead.
 3. Student pays through Razorpay checkout; verification marks the booking `paid` and creates a class session.
-4. The first paid class session creates a Google Calendar event with a Meet link on the teacher's own connected calendar. Creation is lazy and retried; admins can inspect failures under **Meeting checks** and set a manual link.
+4. Meeting creation is lazy: the teacher can prepare the link before the start time, or the student's join creates it at the scheduled time. Each paid class session gets its own Google Calendar event and Meet link on the teacher's connected calendar. Failures are retried and surfaced under **Meeting checks**, where an admin can also set a manual link.
 5. Students can join from the scheduled start time. Teachers start and end the session; attendance is recorded.
 6. Teachers can enable recording consent, attach a recording link, or upload a short WebM recording (25 MB limit). Students see recordings only for paid bookings.
 7. After completion, the student can submit feedback.
