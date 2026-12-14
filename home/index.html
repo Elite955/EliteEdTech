@@ -3,12 +3,16 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#00596f" />
+    <meta name="theme-color" content="#1d2837" />
+    <meta
+      name="description"
+      content="ELITE one-to-one tutoring: find a tutor, choose a live time and keep bookings, payments, classes and learning materials in one place."
+    />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&family=Barlow:wght@400;500;600;700;800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=Open+Sans:wght@400;500;600;700&family=Rozha+One&display=swap"
     />
     <link rel="stylesheet" href="/src/style.css" />
     <link rel="icon" href="/favicon.ico" sizes="any" />
@@ -47,90 +51,99 @@
 
     <main>
       <section class="hero" aria-labelledby="hero-title">
-        <div class="hero-copy">
-          <img class="hero-elite-logo" src="/elite-logo-lg.png" alt="Elite" />
-          <p class="kicker">Live one-to-one tutoring</p>
-          <h1 id="hero-title">Find a tutor. Choose a time. Start learning.</h1>
-          <p class="lead">
-            Find a teacher, request a time and keep bookings, payments and session history together in your student workspace.
-          </p>
-          <div class="hero-actions">
-            <a class="btn" data-portal="student" href="http://localhost:5175/login">Enter student portal</a>
-            <a class="btn ghost" href="#how">See how it works</a>
-          </div>
-          <div class="hero-workspace" role="group" aria-label="Tools in the student portal">
-            <div class="hero-workspace-heading">
-              <span>Student workspace</span>
-              <span>ELITE portal</span>
+        <span class="hero-watermark" aria-hidden="true">#1</span>
+        <div class="hero-inner">
+          <div class="hero-copy">
+            <img class="hero-elite-logo" src="/elite-logo-lg.png" alt="ELITE" />
+            <p class="kicker">Live one-to-one tutoring</p>
+            <h1 id="hero-title">Find a tutor.<br />Choose a time.<br /><span>Start learning.</span></h1>
+            <p class="lead">
+              Find a teacher, request a time and keep bookings, payments and session history together in your student workspace.
+            </p>
+            <div class="hero-actions">
+              <a class="btn" data-portal="student" href="http://localhost:5175/login">Enter student portal</a>
+              <a class="btn ghost" href="#how">See how it works</a>
             </div>
-            <div class="hero-workspace-tools">
-              <span>Teachers</span>
-              <span>Bookings</span>
-              <span>Sessions</span>
-              <span>Payments</span>
-            </div>
-          </div>
-        </div>
-
-        <section
-          class="hero-visual testimonial-carousel"
-          data-testimonial-carousel
-          role="region"
-          aria-roledescription="carousel"
-          aria-label="Student video testimonials"
-        >
-          <div class="testimonial-heading">
-            <div>
-              <p class="testimonial-eyebrow">Student stories</p>
-              <h2>Real students. Real progress.</h2>
-            </div>
-            <span class="testimonial-count"><span data-story-current>01</span> <span>/ 06</span></span>
-          </div>
-          <div class="testimonial-frame">
-            <div class="testimonial-placeholder" data-story-placeholder>
-              <span class="testimonial-placeholder-index" data-placeholder-index>01</span>
-              <div>
-                <p>Student testimonial</p>
-                <strong>Student story <span data-placeholder-story-number>01</span></strong>
-                <span data-placeholder-message>Video clip coming soon</span>
+            <div class="hero-workspace" role="group" aria-label="Tools in the student portal">
+              <div class="hero-workspace-heading">
+                <span>Student workspace</span>
+                <span>ELITE portal</span>
+              </div>
+              <div class="hero-workspace-tools">
+                <span>Teachers</span>
+                <span>Bookings</span>
+                <span>Sessions</span>
+                <span>Payments</span>
               </div>
             </div>
-            <video
-              class="testimonial-video"
-              data-story-video
-              controls
-              muted
-              playsinline
-              preload="none"
-              hidden
-            ></video>
           </div>
-          <div class="testimonial-controls">
-            <div class="testimonial-slide-controls" role="group" aria-label="Testimonial slides">
-              <button type="button" data-story-previous aria-label="Previous story">←</button>
-              <button type="button" data-story-toggle aria-pressed="false">Pause slides</button>
-              <button type="button" data-story-next aria-label="Next story">→</button>
+
+          <section
+            class="hero-visual testimonial-carousel"
+            data-testimonial-carousel
+            role="region"
+            aria-roledescription="carousel"
+            aria-label="Student video testimonials"
+          >
+            <div class="testimonial-heading">
+              <div>
+                <p class="testimonial-eyebrow">Student stories</p>
+                <h2>Real students. Real progress.</h2>
+              </div>
+              <span class="testimonial-count"><span data-story-current>01</span> <span>/ 06</span></span>
             </div>
-            <button type="button" data-story-sound disabled>Turn sound on</button>
-          </div>
-          <div class="testimonial-dots" role="group" aria-label="Choose a student story">
-            <button type="button" data-story-dot="0" aria-label="Show student story 1" aria-current="true"></button>
-            <button type="button" data-story-dot="1" aria-label="Show student story 2"></button>
-            <button type="button" data-story-dot="2" aria-label="Show student story 3"></button>
-            <button type="button" data-story-dot="3" aria-label="Show student story 4"></button>
-            <button type="button" data-story-dot="4" aria-label="Show student story 5"></button>
-            <button type="button" data-story-dot="5" aria-label="Show student story 6"></button>
-          </div>
-          <p class="sr-only" data-story-status aria-live="polite"></p>
-        </section>
+            <div class="testimonial-frame">
+              <div class="testimonial-placeholder" data-story-placeholder>
+                <span class="testimonial-placeholder-index" data-placeholder-index>01</span>
+                <div>
+                  <p>Student testimonial</p>
+                  <strong>Student story <span data-placeholder-story-number>01</span></strong>
+                  <span data-placeholder-message>Video clip coming soon</span>
+                </div>
+              </div>
+              <video
+                class="testimonial-video"
+                data-story-video
+                controls
+                muted
+                playsinline
+                preload="none"
+                hidden
+              ></video>
+            </div>
+            <div class="testimonial-controls">
+              <div class="testimonial-slide-controls" role="group" aria-label="Testimonial slides">
+                <button type="button" data-story-previous aria-label="Previous story">←</button>
+                <button type="button" data-story-toggle aria-pressed="false">Pause slides</button>
+                <button type="button" data-story-next aria-label="Next story">→</button>
+              </div>
+              <button type="button" data-story-sound disabled>Turn sound on</button>
+            </div>
+            <div class="testimonial-dots" role="group" aria-label="Choose a student story">
+              <button type="button" data-story-dot="0" aria-label="Show student story 1" aria-current="true"></button>
+              <button type="button" data-story-dot="1" aria-label="Show student story 2"></button>
+              <button type="button" data-story-dot="2" aria-label="Show student story 3"></button>
+              <button type="button" data-story-dot="3" aria-label="Show student story 4"></button>
+              <button type="button" data-story-dot="4" aria-label="Show student story 5"></button>
+              <button type="button" data-story-dot="5" aria-label="Show student story 6"></button>
+            </div>
+            <p class="sr-only" data-story-status aria-live="polite"></p>
+          </section>
+        </div>
+
+        <div class="hero-wave" aria-hidden="true">
+          <svg viewBox="0 0 1440 136" preserveAspectRatio="none" focusable="false">
+            <path fill="#d7dfdc" d="M0,54 C100,92 210,104 310,88 C418,70 486,20 598,24 C700,28 750,80 850,92 C960,105 1028,76 1128,50 C1226,24 1320,36 1440,70 L1440,136 L0,136 Z" />
+            <path fill="#eef1f0" d="M0,78 C110,112 220,116 330,98 C442,80 512,42 620,48 C728,54 790,100 898,106 C1006,112 1084,80 1180,62 C1272,44 1360,58 1440,88 L1440,136 L0,136 Z" />
+            <path fill="#ffffff" d="M0,104 C118,130 232,132 352,116 C472,100 544,72 654,80 C764,88 834,120 946,122 C1058,124 1140,96 1238,84 C1320,74 1384,82 1440,104 L1440,136 L0,136 Z" />
+          </svg>
+        </div>
       </section>
 
       <section class="how-section" id="how" aria-labelledby="how-title">
-        <div class="section-head section-head--light">
-          <div>
-            <p class="kicker">The lesson journey</p>
-            <h2 id="how-title">One smooth path to a live class.</h2>
-          </div>
+        <div class="section-head section-head--center">
+          <p class="kicker">The lesson journey</p>
+          <h2 id="how-title">One smooth path to a live class.</h2>
           <p>Search, reserve and join—without losing the context of the lesson.</p>
         </div>
         <div class="steps">
@@ -179,8 +192,10 @@
 
       <section class="portals-section" id="portals" aria-labelledby="portals-title">
         <div class="section-head">
-          <p class="kicker">Choose your workspace</p>
-          <h2 id="portals-title">One portal for every role.</h2>
+          <div>
+            <p class="kicker">Choose your workspace</p>
+            <h2 id="portals-title">One portal for every role.</h2>
+          </div>
           <p>Student and teacher accounts stay separate, with tools tailored to each side of the lesson.</p>
         </div>
 
@@ -228,9 +243,11 @@
       </section>
 
       <section class="spaces-section" id="spaces" aria-labelledby="spaces-title">
-        <div class="section-head">
-          <p class="kicker">Booking to class</p>
-          <h2 id="spaces-title">What happens after you request?</h2>
+        <div class="section-head section-head--light">
+          <div>
+            <p class="kicker">Booking to class</p>
+            <h2 id="spaces-title">What happens after you request?</h2>
+          </div>
           <p>Here is the booking sequence, including when payment happens and how the class is created.</p>
         </div>
         <div class="spaces">
@@ -259,21 +276,25 @@
       </section>
 
       <section class="statement-section" aria-labelledby="statement-title">
-        <div>
-          <p class="kicker">Our aim</p>
-          <h2 id="statement-title">The lesson is the product. Everything else gets out of the way.</h2>
-        </div>
-        <div class="statement-actions">
-          <p>Ready when you are.</p>
-          <a class="btn btn-light" data-portal="student" href="http://localhost:5175/login">Go to student portal</a>
-          <a class="btn btn-outline-light" data-portal="teacher" href="http://localhost:5174/">Go to teacher portal</a>
+        <div class="statement-inner">
+          <div>
+            <p class="kicker">Our aim</p>
+            <h2 id="statement-title">The lesson is the product. <span>Everything else gets out of the way.</span></h2>
+          </div>
+          <div class="statement-actions">
+            <p>Ready when you are.</p>
+            <a class="btn btn-light" data-portal="student" href="http://localhost:5175/login">Go to student portal</a>
+            <a class="btn btn-outline-light" data-portal="teacher" href="http://localhost:5174/">Go to teacher portal</a>
+          </div>
         </div>
       </section>
     </main>
 
     <footer class="colophon">
-      <p><img class="brand-logo-img" src="/elite-logo-sm.png" alt="Elite" /></p>
-      <p class="colophon-meta">Student and teacher portals, one platform. <span id="year"></span></p>
+      <div class="colophon-inner">
+        <p><img class="brand-logo-img" src="/elite-logo-sm.png" alt="Elite" /></p>
+        <p class="colophon-meta">Student and teacher portals, one platform. <span id="year"></span></p>
+      </div>
     </footer>
 
     <script type="module" src="/src/main.js"></script>

@@ -1,6 +1,6 @@
 /* EdTech - Student - shape: The Study
- * A clean paper desk, Deep Water ink and calm mint accents.
- * Warm neutrals, bright but quiet accents, and type set for reading at a glance.
+ * A clean paper desk, deep navy ink and EDUCATE green accents.
+ * Calm neutrals, bright but quiet accents, and type set for reading at a glance.
  */
 
 * {
@@ -10,36 +10,43 @@
 }
 
 :root {
-  --paper: oklch(97.8% 0.008 78);
-  --paper-2: oklch(94.5% 0.014 78);
-  --paper-3: oklch(90% 0.02 78);
-  --ink: oklch(23% 0.045 250);
-  --ink-2: oklch(36% 0.035 250);
-  --muted: oklch(50% 0.025 250);
-  --line: oklch(88% 0.014 250);
-  --line-2: oklch(80% 0.02 250);
+  --paper: #f4f6f5;
+  --paper-2: #e9efec;
+  --paper-3: #d8e4df;
+  --surface: #ffffff;
+  --ink: #1d2837;
+  --ink-2: #3c4a5a;
+  --muted: #667581;
+  --line: #dfe6e3;
+  --line-2: #bdccc7;
 
-  --night: oklch(21% 0.055 255);
-  --night-ink: oklch(97% 0.01 255);
-  --night-soft: oklch(86% 0.02 255);
-  --night-muted: oklch(70% 0.025 255);
+  --night: #1d2837;
+  --night-ink: #f4f8f6;
+  --night-soft: #c4d0cd;
+  --night-muted: #8b9b98;
 
-  --accent: oklch(55% 0.17 255);
-  --accent-ink: oklch(39% 0.15 255);
-  --accent-soft: oklch(94% 0.04 255);
-  --coral: oklch(64% 0.16 255);
-  --mint: oklch(70% 0.13 255);
-  --gold: oklch(78% 0.11 255);
-  --lilac: oklch(72% 0.1 255);
+  --accent: #0ac775;
+  --accent-bright: #21dc8b;
+  --accent-ink: #067a4a;
+  --accent-soft: #e6f9ef;
+  --coral: #0ac775;
+  --coral-soft: #e6f9ef;
+  --mint: #50dba0;
+  --mint-soft: #eafaf2;
+  --gold: #f1c66d;
+  --gold-soft: #fbf2df;
+  --lilac: #9ed9c1;
+  --lilac-soft: #eaf8f2;
+  --sky: #9ed9c1;
 
   --bad: oklch(55% 0.19 25);
   --good: oklch(52% 0.13 160);
-  --info: oklch(52% 0.15 255);
+  --info: #067a4a;
   --warn: oklch(62% 0.14 70);
-  --star: oklch(74% 0.13 255);
+  --star: #b7842e;
 
-  --shadow-1: 0 1px 2px oklch(23% 0.045 250 / 0.06), 0 0 0 1px oklch(23% 0.045 250 / 0.06);
-  --shadow-2: 0 1px 2px oklch(23% 0.045 250 / 0.05), 0 20px 44px -24px oklch(23% 0.045 250 / 0.3), 0 0 0 1px oklch(23% 0.045 250 / 0.06);
+  --shadow-1: 0 1px 2px rgb(18 35 30 / 0.06), 0 0 0 1px rgb(18 35 30 / 0.06);
+  --shadow-2: 0 1px 2px rgb(18 35 30 / 0.05), 0 20px 44px -24px rgb(18 35 30 / 0.3), 0 0 0 1px rgb(18 35 30 / 0.06);
 
   --font-display: "Familjen Grotesk", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --font-body: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
@@ -2755,33 +2762,34 @@ table tbody tr:hover {
 }
 
 :root {
-  --paper: #f5faf9;
-  --paper-2: #eaf3f1;
-  --paper-3: #dcebe8;
+  --paper: #f4f6f5;
+  --paper-2: #e9efec;
+  --paper-3: #d8e4df;
   --surface: #ffffff;
-  --ink: #263b38;
-  --ink-2: #4a625e;
-  --muted: #718581;
-  --line: #c0d2cf;
-  --line-2: #91aaa5;
-  --accent: #68b7ac;
-  --accent-ink: #00596f;
-  --accent-soft: #dff1ed;
-  --night: #00596f;
-  --night-ink: #f4fbf9;
-  --night-soft: #c4e6df;
-  --night-muted: #95c7be;
-  --info: #00596f;
-  --coral: #58a69a;
-  --coral-soft: #e2f2ef;
-  --mint: #8bc5ac;
-  --mint-soft: #e9f4ed;
-  --gold: #d5b36a;
-  --gold-soft: #f7f0dd;
-  --lilac: #a5b8c5;
-  --lilac-soft: #edf2f5;
-  --star: #b88d34;
-  --shadow: 0 1px 2px rgba(91, 48, 48, 0.08), 0 20px 44px -28px rgba(91, 48, 48, 0.28);
+  --ink: #1d2837;
+  --ink-2: #3c4a5a;
+  --muted: #667581;
+  --line: #dfe6e3;
+  --line-2: #bdccc7;
+  --accent: #0ac775;
+  --accent-bright: #21dc8b;
+  --accent-ink: #067a4a;
+  --accent-soft: #e6f9ef;
+  --night: #1d2837;
+  --night-ink: #f4f8f6;
+  --night-soft: #c4d0cd;
+  --night-muted: #8b9b98;
+  --info: #067a4a;
+  --coral: #0ac775;
+  --coral-soft: #e6f9ef;
+  --mint: #50dba0;
+  --mint-soft: #eafaf2;
+  --gold: #f1c66d;
+  --gold-soft: #fbf2df;
+  --lilac: #9ed9c1;
+  --lilac-soft: #eaf8f2;
+  --star: #b7842e;
+  --shadow: 0 1px 2px rgb(18 35 30 / 0.06), 0 20px 44px -28px rgb(18 35 30 / 0.28);
 }
 
 html,
@@ -2804,7 +2812,7 @@ body,
 
 .sidebar-brand,
 .sidebar-nav {
-  border-color: rgba(91, 48, 48, 0.16) !important;
+  border-color: rgba(18, 35, 30, 0.16) !important;
 }
 
 .sidebar-brand strong,
@@ -2989,12 +2997,12 @@ a.btn:hover {
   height: 3px;
   border-radius: 2px;
   overflow: hidden;
-  background: #dcebe8;
+  background: #d8e4df;
 }
 
 .elite-loader-fill {
   height: 100%;
-  background: linear-gradient(90deg, #00596f, #68b7ac, #a5d9cc);
+  background: linear-gradient(90deg, #067a4a, #0ac775, #7ee8b3);
   transition: width 120ms linear;
 }
 
@@ -3005,11 +3013,11 @@ a.btn:hover {
   font-size: 16px;
   letter-spacing: .16em;
   text-transform: uppercase;
-  color: #718581;
+  color: #667581;
 }
 
 .elite-loader-status output {
-  color: #263b38;
+  color: #1d2837;
   font-variant-numeric: tabular-nums;
   letter-spacing: .06em;
 }

@@ -1,32 +1,33 @@
 :root {
-  --paper: oklch(97.8% 0.008 78);
-  --paper-2: oklch(94.5% 0.014 78);
-  --paper-3: oklch(90% 0.02 78);
-  --ink: oklch(23% 0.045 250);
-  --ink-2: oklch(36% 0.035 250);
-  --muted: oklch(50% 0.025 250);
-  --line: oklch(88% 0.014 250);
-  --line-2: oklch(80% 0.02 250);
-  --surface: oklch(99% 0.004 78);
-  --accent: oklch(55% 0.17 255);
-  --accent-ink: oklch(39% 0.15 255);
-  --accent-soft: oklch(94% 0.04 255);
-  --night: oklch(21% 0.055 255);
-  --night-ink: oklch(97% 0.01 255);
-  --night-soft: oklch(86% 0.02 255);
-  --night-muted: oklch(70% 0.025 255);
+  --paper: #f4f6f5;
+  --paper-2: #e9efec;
+  --paper-3: #d8e4df;
+  --ink: #1d2837;
+  --ink-2: #3c4a5a;
+  --muted: #667581;
+  --line: #dfe6e3;
+  --line-2: #bdccc7;
+  --surface: #ffffff;
+  --accent: #0ac775;
+  --accent-bright: #21dc8b;
+  --accent-ink: #067a4a;
+  --accent-soft: #e6f9ef;
+  --night: #1d2837;
+  --night-ink: #f4f8f6;
+  --night-soft: #c4d0cd;
+  --night-muted: #8b9b98;
   --good: oklch(52% 0.13 160);
   --bad: oklch(55% 0.19 25);
   --bad-soft: oklch(95% 0.035 25);
   --warn: oklch(62% 0.14 70);
   --warn-ink: oklch(45% 0.11 70);
   --warn-soft: oklch(95% 0.04 80);
-  --info: oklch(52% 0.15 255);
-  --info-soft: oklch(95% 0.03 255);
+  --info: #067a4a;
+  --info-soft: #e6f9ef;
   --font-display: "Familjen Grotesk", ui-sans-serif, system-ui, sans-serif;
   --font-body: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
-  --shadow: 0 1px 2px oklch(23% 0.045 250 / 0.06), 0 20px 44px -28px oklch(23% 0.045 250 / 0.28);
+  --shadow: 0 1px 2px rgb(18 35 30 / 0.06), 0 20px 44px -28px rgb(18 35 30 / 0.28);
 
   --navy: var(--night);
   --blue: var(--accent-ink);
@@ -1078,31 +1079,32 @@ table tbody tr:hover {
 .login-panel {
   background-image:
     radial-gradient(circle at 50% 50%, color-mix(in oklab, var(--accent) 9%, transparent), transparent 62%),
-    radial-gradient(circle at 50% 50%, color-mix(in oklab, oklch(70% 0.12 255) 8%, transparent), transparent 58%);
+    radial-gradient(circle at 50% 50%, color-mix(in oklab, var(--accent) 8%, transparent), transparent 58%);
 }
 
 :root {
-  --paper: #f5faf9;
-  --paper-2: #eaf3f1;
-  --paper-3: #dcebe8;
+  --paper: #f4f6f5;
+  --paper-2: #e9efec;
+  --paper-3: #d8e4df;
   --surface: #ffffff;
   --surface-legacy: #ffffff;
-  --ink: #263b38;
-  --ink-2: #4a625e;
-  --muted: #718581;
-  --line: #c0d2cf;
-  --line-2: #91aaa5;
-  --accent: #68b7ac;
-  --accent-ink: #00596f;
-  --accent-soft: #dff1ed;
-  --night: #00596f;
-  --night-ink: #f4fbf9;
-  --night-soft: #c4e6df;
-  --night-muted: #95c7be;
+  --ink: #1d2837;
+  --ink-2: #3c4a5a;
+  --muted: #667581;
+  --line: #dfe6e3;
+  --line-2: #bdccc7;
+  --accent: #0ac775;
+  --accent-bright: #21dc8b;
+  --accent-ink: #067a4a;
+  --accent-soft: #e6f9ef;
+  --night: #1d2837;
+  --night-ink: #f4f8f6;
+  --night-soft: #c4d0cd;
+  --night-muted: #8b9b98;
   --navy: var(--night);
   --blue: var(--accent-ink);
   --border: var(--line);
-  --shadow: 0 1px 2px rgba(91, 48, 48, 0.08), 0 20px 44px -28px rgba(91, 48, 48, 0.28);
+  --shadow: 0 1px 2px rgb(18 35 30 / 0.06), 0 20px 44px -28px rgb(18 35 30 / 0.28);
 }
 
 html,
@@ -1125,7 +1127,7 @@ body,
 
 .sidebar-brand,
 .sidebar-status {
-  border-color: rgba(91, 48, 48, 0.16) !important;
+  border-color: rgba(18, 35, 30, 0.16) !important;
 }
 
 .sidebar-brand strong,
@@ -1243,12 +1245,12 @@ a.btn:hover {
   height: 3px;
   border-radius: 2px;
   overflow: hidden;
-  background: #dcebe8;
+  background: #d8e4df;
 }
 
 .elite-loader-fill {
   height: 100%;
-  background: linear-gradient(90deg, #00596f, #68b7ac, #a5d9cc);
+  background: linear-gradient(90deg, #067a4a, #0ac775, #7ee8b3);
   transition: width 120ms linear;
 }
 
@@ -1259,11 +1261,11 @@ a.btn:hover {
   font-size: 16px;
   letter-spacing: .16em;
   text-transform: uppercase;
-  color: #718581;
+  color: #667581;
 }
 
 .elite-loader-status output {
-  color: #263b38;
+  color: #1d2837;
   font-variant-numeric: tabular-nums;
   letter-spacing: .06em;
 }
