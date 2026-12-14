@@ -34,6 +34,24 @@ function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
 }
 
+function initials(name = ''): string {
+  return (
+    name
+      .split(' ')
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part.charAt(0).toUpperCase())
+      .join('') || '?'
+  )
+}
+
+function messageTime(value: string): string {
+  if (!value) return ''
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return ''
+  return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+}
+
 export function ClassResourcesPanel({
   sessionId,
   studentName,
@@ -364,10 +382,10 @@ export function ClassResourcesPanel({
           </ul>
         </div>
       ) : (
-        <div className="mt-3">
-          <div className="flex items-center gap-2 text-xs">
-            <MessageCircle size={13} className={chatState === 'live' ? 'text-green-700' : 'text-slate-500'} />
-            <span className={chatState === 'live' ? 'text-green-700' : chatState === 'offline' ? 'text-red-700' : 'text-slate-600'}>
+        <div className="class-chat">
+          <div className="class-chat-status">
+            <span className={`class-chat-status-text is-${chatState}`}>
+              <MessageCircle size={14} />
               {chatState === 'live'
                 ? 'Private chat is live'
                 : chatState === 'offline'
@@ -375,31 +393,31 @@ export function ClassResourcesPanel({
                   : 'Connecting to private chat...'}
             </span>
             {chatState === 'offline' && (
-              <button
-                type="button"
-                onClick={retryChat}
-                className="rounded border border-slate-300 px-2 py-0.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
-              >
+              <button type="button" onClick={retryChat} className="class-chat-retry">
                 Retry
               </button>
             )}
           </div>
-          <div className="mt-2 max-h-48 space-y-1.5 overflow-y-auto rounded-lg bg-slate-50 p-2">
-            {messages.length === 0 && <p className="text-xs text-slate-500">No messages yet. Say hello.</p>}
+          <div className="class-chat-messages">
+            {messages.length === 0 && <p className="class-chat-empty">No messages yet. Say hello.</p>}
             {messages.map((message) => (
               <div
                 key={message.id}
-                className={`max-w-[85%] rounded-lg px-2.5 py-1.5 text-xs ${message.sender_role === 'teacher' ? 'ml-auto bg-blue-600 text-white' : 'bg-white text-slate-800'}`}
+                className={`class-chat-message${message.sender_role === 'teacher' ? ' is-mine' : ''}`}
               >
-                <p className={message.sender_role === 'teacher' ? 'text-[11px] text-blue-100' : 'text-[11px] text-slate-600'}>
-                  {message.sender_name}
-                </p>
-                <p className="whitespace-pre-wrap break-words">{message.content}</p>
+                <span className="class-chat-avatar" aria-hidden="true">{initials(message.sender_name)}</span>
+                <div className="class-chat-bubble">
+                  <div className="class-chat-meta">
+                    <strong>{message.sender_name}</strong>
+                    {message.created_at && <time dateTime={message.created_at}>{messageTime(message.created_at)}</time>}
+                  </div>
+                  <p>{message.content}</p>
+                </div>
               </div>
             ))}
             <div ref={chatEndRef} />
           </div>
-          <div className="mt-2 flex gap-2">
+          <div className="class-chat-compose">
             <input
               value={draft}
               onChange={(event) => setDraft(event.target.value)}
@@ -411,15 +429,15 @@ export function ClassResourcesPanel({
               }}
               placeholder="Message this student privately"
               maxLength={500}
-              className="min-w-0 flex-1 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs"
             />
             <button
               type="button"
               onClick={sendMessage}
               disabled={!draft.trim() || chatState !== 'live'}
-              className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+              className="class-chat-send"
             >
-              <Send size={13} /> Send
+              <Send size={14} />
+              <span>Send</span>
             </button>
           </div>
         </div>

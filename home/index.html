@@ -62,6 +62,7 @@
             </p>
             <div class="hero-actions">
               <a class="btn" data-portal="student" href="http://localhost:5175/login">Enter student portal</a>
+              <a class="btn btn-teacher" data-portal="teacher" href="http://localhost:5174/">Enter teacher portal</a>
               <a class="btn ghost" href="#how">See how it works</a>
             </div>
             <div class="hero-workspace" role="group" aria-label="Tools in the student portal">
@@ -203,7 +204,13 @@
           <article class="portal-card portal-card--student">
             <div class="portal-top">
               <span class="portal-badge badge-coral">For students</span>
-              <span class="portal-glyph" aria-hidden="true">S</span>
+              <span class="portal-glyph" aria-hidden="true">
+                <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4 12.2 16 6l12 6.2-12 6.2L4 12.2Z" />
+                  <path d="M9 15.1v6.1c0 2.2 3.1 4 7 4s7-1.8 7-4v-6.1" />
+                  <path d="M28 12.2v7.9" />
+                </svg>
+              </span>
             </div>
             <h3>Student portal</h3>
             <p class="portal-copy">
@@ -223,7 +230,14 @@
           <article class="portal-card portal-card--teacher">
             <div class="portal-top">
               <span class="portal-badge badge-mint">For teachers</span>
-              <span class="portal-glyph" aria-hidden="true">T</span>
+              <span class="portal-glyph" aria-hidden="true">
+                <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="4" y="5" width="24" height="16" rx="2.2" />
+                  <path d="M16 21v6" />
+                  <path d="M11 27h10" />
+                  <path d="m9 12.5 4 2.5 3-5 3 5 4-2.5" />
+                </svg>
+              </span>
             </div>
             <h3>Teacher portal</h3>
             <p class="portal-copy">
@@ -248,30 +262,64 @@
             <p class="kicker">Booking to class</p>
             <h2 id="spaces-title">What happens after you request?</h2>
           </div>
-          <p>Here is the booking sequence, including when payment happens and how the class is created.</p>
+          <p>Three clear checkpoints: send a time, get your teacher’s approval, then pay to unlock the live classroom.</p>
         </div>
         <div class="spaces">
           <article class="space-card">
-            <span class="space-mark space-mark--lilac" aria-hidden="true">01</span>
-            <div>
-              <h3>Request an open time</h3>
-              <p>Choose an available slot from a teacher’s schedule. The request stays pending until the teacher responds.</p>
+            <figure class="space-shot">
+              <div class="space-shot-bar" aria-hidden="true"><i></i><i></i><i></i><b>student portal / request a slot</b></div>
+              <img src="/spaces/step-1-request.webp" alt="Student portal request form showing a teacher, a chosen date, start time and class length." width="960" height="600" loading="lazy" decoding="async" />
+            </figure>
+            <div class="space-body">
+              <div class="space-head">
+                <span class="space-mark" aria-hidden="true">01</span>
+                <div>
+                  <span class="space-kicker">Request</span>
+                  <h3>Send a slot request</h3>
+                </div>
+              </div>
+              <p>Pick a teacher, choose a date and a time inside their availability window. Your request lands in the teacher’s booking queue as pending — no payment is taken yet.</p>
+              <div class="space-meta"><span>Student portal</span><span>Browse teachers</span></div>
             </div>
           </article>
           <article class="space-card">
-            <span class="space-mark space-mark--sky" aria-hidden="true">02</span>
-            <div>
-              <h3>The teacher approves or declines</h3>
-              <p>Your booking status updates when the teacher responds, so you know whether the time is confirmed.</p>
+            <figure class="space-shot">
+              <div class="space-shot-bar" aria-hidden="true"><i></i><i></i><i></i><b>teacher portal / booking queue</b></div>
+              <img src="/spaces/step-2-approve.webp" alt="Teacher portal booking queue with pending student requests and Accept and Reject actions." width="960" height="600" loading="lazy" decoding="async" />
+            </figure>
+            <div class="space-body">
+              <div class="space-head">
+                <span class="space-mark" aria-hidden="true">02</span>
+                <div>
+                  <span class="space-kicker">Approval</span>
+                  <h3>The teacher confirms the time</h3>
+                </div>
+              </div>
+              <p>The teacher reviews the student, date and amount, then accepts or declines. The status updates on both sides immediately, so you always know where the request stands.</p>
+              <div class="space-meta"><span>Teacher portal</span><span>Booking queue</span></div>
             </div>
           </article>
           <article class="space-card">
-            <span class="space-mark space-mark--coral" aria-hidden="true">03</span>
-            <div>
-              <h3>Pay after approval</h3>
-              <p>Once approved, complete payment in the student portal. Confirmed payment creates the class session.</p>
+            <figure class="space-shot">
+              <div class="space-shot-bar" aria-hidden="true"><i></i><i></i><i></i><b>student portal / my bookings</b></div>
+              <img src="/spaces/step-3-pay.webp" alt="Student portal booking list with an approved request, its amount and a Pay button." width="960" height="600" loading="lazy" decoding="async" />
+            </figure>
+            <div class="space-body">
+              <div class="space-head">
+                <span class="space-mark" aria-hidden="true">03</span>
+                <div>
+                  <span class="space-kicker">Payment</span>
+                  <h3>Pay, then enter the class</h3>
+                </div>
+              </div>
+              <p>Approved requests show the exact amount, calculated from the teacher’s rate and your class length. Confirmed payment creates the class session and meeting link.</p>
+              <div class="space-meta"><span>Student portal</span><span>My bookings</span></div>
             </div>
           </article>
+        </div>
+        <div class="spaces-note">
+          <span class="spaces-note-badge">No charge until approval</span>
+          <p>The final amount is shown before checkout. If a teacher declines, the request closes without a payment and you can pick another open time.</p>
         </div>
       </section>
 

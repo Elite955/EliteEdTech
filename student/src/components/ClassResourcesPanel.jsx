@@ -61,6 +61,31 @@ function OpenIcon() {
   )
 }
 
+function SendIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M22 2 11 13" />
+      <path d="m22 2-7 20-4-9-9-4 20-7Z" />
+    </svg>
+  )
+}
+
+function personInitials(name = '') {
+  return name
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part.charAt(0).toUpperCase())
+    .join('') || '?'
+}
+
+function messageTime(value) {
+  if (!value) return ''
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return ''
+  return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+}
+
 export default function ClassResourcesPanel({ sessionId, teacherName }) {
   const [tab, setTab] = useState('materials')
   const [materials, setMaterials] = useState([])
@@ -241,8 +266,14 @@ export default function ClassResourcesPanel({ sessionId, teacherName }) {
                 key={message.id}
                 className={`class-resources-message${message.sender_role === 'student' ? ' is-mine' : ''}`}
               >
-                <span>{message.sender_name}</span>
-                <p>{message.content}</p>
+                <span className="class-resources-avatar" aria-hidden="true">{personInitials(message.sender_name)}</span>
+                <div className="class-resources-bubble">
+                  <div className="class-resources-message-head">
+                    <span className="class-resources-sender">{message.sender_name}</span>
+                    {message.created_at && <time dateTime={message.created_at}>{messageTime(message.created_at)}</time>}
+                  </div>
+                  <p>{message.content}</p>
+                </div>
               </div>
             ))}
             <div ref={chatEndRef} />
@@ -260,8 +291,9 @@ export default function ClassResourcesPanel({ sessionId, teacherName }) {
               placeholder="Message your teacher privately"
               maxLength={500}
             />
-            <button type="button" className="btn small" onClick={sendMessage} disabled={!draft.trim() || chatState !== 'live'}>
-              Send
+            <button type="button" className="btn small class-resources-send" onClick={sendMessage} disabled={!draft.trim() || chatState !== 'live'}>
+              <SendIcon />
+              <span>Send</span>
             </button>
           </div>
         </div>

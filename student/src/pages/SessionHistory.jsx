@@ -5,6 +5,8 @@ import StatusBadge from '../components/StatusBadge'
 import CompletionEffect from '../components/CompletionEffect'
 import JoinClassDialog from '../components/JoinClassDialog'
 import ClassResourcesPanel from '../components/ClassResourcesPanel'
+import { Icon } from '../components/icons'
+import { formatBookingDate } from '../lib/dates'
 
 function SessionCountdown({ startAt }) {
   const [remaining, setRemaining] = useState(() => Math.max(0, new Date(startAt).getTime() - Date.now()))
@@ -82,62 +84,80 @@ export default function SessionHistory() {
         <div className="empty">No sessions yet.</div>
       ) : (
         <div className="slist">
-          {sessions.map((s) => (
-            <div key={s.booking_id} className="card session-card">
-              {s.status === 'completed' && (
-                <CompletionEffect bookingId={s.booking_id} detail={`Class with ${s.teacher?.name || 'your teacher'} is in the books.`} />
-              )}
-              <div className="spread">
-                <div>
-                  <strong>{s.teacher?.name || 'Teacher'}</strong> <StatusBadge status={s.status || 'completed'} />
-                  <div className="meta">
-                    <span>{s.date}</span>
-                    <span>
-                      {s.started_at ? new Date(s.started_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '-'}
-                      {' - '}
-                      {s.ended_at ? new Date(s.ended_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '-'}
-                    </span>
-                    {s.duration_minutes != null && <span>Duration: {s.duration_minutes} min</span>}
-                    {s.attendance_count != null && <span>Attendance: {s.attendance_count}</span>}
+          {sessions.map((s) => {
+            const canJoin =
+              s.session_id &&
+              ['scheduled', 'ongoing'].includes(s.status) &&
+              !['cancelled', 'rejected', 'completed'].includes(s.booking_status)
+            const canOpenMaterials =
+              s.session_id && ['paid', 'completed'].includes(s.booking_status) && s.status !== 'cancelled'
+            const live = Boolean(s.start_at && now >= new Date(s.start_at).getTime())
+            return (
+              <div key={s.booking_id} className="card session-card">
+                {s.status === 'completed' && (
+                  <CompletionEffect bookingId={s.booking_id} detail={`Class with ${s.teacher?.name || 'your teacher'} is in the books.`} />
+                )}
+                <div className="spread">
+                  <div className="session-summary">
+                    <strong>{s.teacher?.name || 'Teacher'}</strong> <StatusBadge status={s.status || 'completed'} />
+                    <div className="meta">
+                      <span>{formatBookingDate(s.date)}</span>
+                      <span>
+                        {s.started_at ? new Date(s.started_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '-'}
+                        {' - '}
+                        {s.ended_at ? new Date(s.ended_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '-'}
+                      </span>
+                      {s.duration_minutes != null && <span>Duration: {s.duration_minutes} min</span>}
+                      {s.attendance_count != null && <span>Attendance: {s.attendance_count}</span>}
+                    </div>
+                  </div>
+                  <div className="session-aside">
+                    <div className="session-control">
+                      {canJoin && s.start_at && (
+                        <span className={`session-timer${live ? ' is-live' : ''}`}>
+                          <span className="session-timer-dot" aria-hidden="true" />
+                          <SessionCountdown startAt={s.start_at} />
+                        </span>
+                      )}
+                      <div className="session-actions">
+                        {canJoin && (
+                          <button
+                            className="btn small session-join"
+                            type="button"
+                            disabled={Boolean(s.start_at && now < new Date(s.start_at).getTime())}
+                            onClick={() => openSession(s)}
+                          >
+                            <Icon name="video" size={15} /> Join class
+                          </button>
+                        )}
+                        {canOpenMaterials && (
+                          <button className="btn small ghost" type="button" onClick={() => setResourcesFor(s)}>
+                            <Icon name="cap" size={15} /> Class materials
+                          </button>
+                        )}
+                        {s.status === 'completed' && s.booking_id && (
+                          <Link className="btn small ghost" to={`/feedback?booking=${encodeURIComponent(s.booking_id)}`}>
+                            <Icon name="star" size={15} /> Leave feedback
+                          </Link>
+                        )}
+                        {s.recording_url && (
+                          <a className="btn small ghost" href={s.recording_url} target="_blank" rel="noreferrer">
+                            <Icon name="video" size={15} /> Watch recording
+                          </a>
+                        )}
+                      </div>
+                    </div>
+                    {!s.recording_url && s.recording_consent && (
+                      <p className="session-note"><Icon name="video" size={14} /> Recording will appear after class</p>
+                    )}
+                    {!s.recording_url && !s.recording_consent && s.status === 'completed' && (
+                      <p className="session-note"><Icon name="video" size={14} /> Recording not enabled</p>
+                    )}
                   </div>
                 </div>
-                <div className="row">
-                  {s.session_id && ['scheduled', 'ongoing'].includes(s.status) && !['cancelled', 'rejected', 'completed'].includes(s.booking_status) && (
-                    <>
-                      {s.start_at && (
-                        <span className="muted"><SessionCountdown startAt={s.start_at} /></span>
-                      )}
-                      <button
-                        className="btn small"
-                        type="button"
-                        disabled={Boolean(s.start_at && now < new Date(s.start_at).getTime())}
-                        onClick={() => openSession(s)}
-                      >
-                        Join class
-                      </button>
-                    </>
-                  )}
-                  {s.session_id && ['paid', 'completed'].includes(s.booking_status) && s.status !== 'cancelled' && (
-                    <button className="btn small ghost" type="button" onClick={() => setResourcesFor(s)}>
-                      Class materials
-                    </button>
-                  )}
-                  {s.status === 'completed' && s.booking_id && (
-                    <Link className="btn small" to={`/feedback?booking=${encodeURIComponent(s.booking_id)}`}>Leave feedback</Link>
-                  )}
-                  {s.recording_url ? (
-                    <a className="btn small ghost" href={s.recording_url} target="_blank" rel="noreferrer">
-                      Watch recording
-                    </a>
-                  ) : s.recording_consent ? (
-                    <span className="muted">Recording will appear after class</span>
-                  ) : s.status === 'completed' ? (
-                    <span className="muted">Recording not enabled</span>
-                  ) : null}
-                </div>
               </div>
-            </div>
-          ))}
+            )
+          })}
         </div>
       )}
       {joining && <JoinClassDialog session={joining} onClose={closeSession} />}

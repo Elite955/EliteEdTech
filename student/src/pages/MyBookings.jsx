@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { api } from '../api/client'
 import { useAuth } from '../context/AuthContext'
 import { playUiSound } from '../lib/sound'
+import { formatBookingDate } from '../lib/dates'
 import { startRazorpayCheckout } from '../lib/razorpay'
 import StatusBadge from '../components/StatusBadge'
 import CompletionEffect from '../components/CompletionEffect'
@@ -78,7 +79,7 @@ export default function MyBookings() {
                 <div>
                   <strong>{b.teacher?.name || 'Teacher'}</strong> <StatusBadge status={b.status} />
                   <div className="muted" style={{ marginTop: 6 }}>
-                    {b.date} · {b.start_time}–{b.end_time}
+                    {formatBookingDate(b.date)} · {b.start_time}–{b.end_time}
                     {b.amount != null && <> · ₹{b.amount}</>}
                   </div>
                 </div>

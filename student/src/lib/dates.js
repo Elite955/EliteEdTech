@@ -42,3 +42,15 @@ export function formatFullDate(date) {
     weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
   }).format(date)
 }
+
+// Booking and session rows arrive from the API as YYYY-MM-DD. Show the same
+// value in a readable form without shifting it into another timezone.
+export function formatBookingDate(value) {
+  const date = fromDateInput(value)
+  if (date) {
+    return new Intl.DateTimeFormat('en-IN', {
+      weekday: 'short', day: 'numeric', month: 'short', year: 'numeric',
+    }).format(date)
+  }
+  return value || ''
+}

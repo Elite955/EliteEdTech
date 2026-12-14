@@ -1,5 +1,5 @@
 ﻿import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { QRCodeSVG } from 'qrcode.react'
 import { api } from '../api/client'
 import { useAuth } from '../context/AuthContext'
@@ -8,7 +8,7 @@ import EliteLoader, { waitForEliteLoader } from '../components/EliteLoader'
 import { playUiSound } from '../lib/sound'
 
 export default function Login() {
-  const { login } = useAuth()
+  const { user, booting, login } = useAuth()
   const navigate = useNavigate()
   const [form, setForm] = useState({ email: '', password: '', rememberMe: false })
   const [mfa, setMfa] = useState(null)
@@ -16,6 +16,8 @@ export default function Login() {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const manualSecret = mfa?.otpAuthUrl?.match(/secret=([^&]+)/)?.[1] ?? ''
+
+  if (!booting && user) return <Navigate to="/" replace />
 
   const finish = async (user, startedAt) => {
     if (!user) return
@@ -30,7 +32,7 @@ export default function Login() {
       window.location.replace(import.meta.env.VITE_ADMIN_PORTAL_URL || 'http://localhost:5173')
       return
     }
-    login(user)
+    login(user, form.rememberMe)
     playUiSound('success')
     navigate('/', { replace: true })
   }
