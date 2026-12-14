@@ -48,68 +48,74 @@ export default function Register() {
   }
 
   return (
-    <div className="auth-wrap">
-      <div className="card form-card">
-        <div className="auth-brand">
-          <span className="auth-brand-name"><img className="auth-brand-logo" src={`${import.meta.env.BASE_URL}elite-logo-md.png`} alt="Elite" /><small>student portal</small></span>
-        </div>
-        <h1>Create your account</h1>
-        <p className="page-sub">Join ELITE and book your first one-to-one lesson.</p>
+    <div className="auth-page">
+      <div className="auth-shell">
+        <Link className="auth-back" to="/login">
+          <Icon name="chevronLeft" size={16} />
+          Back to sign in
+        </Link>
 
-        {error && <div className="alert error">{error}</div>}
-        {done && (
-          <div className="alert success">
-            Account created. You can now <Link className="link" to="/login">sign in</Link>.
+        <div className="auth-card auth-card--wide">
+          <div className="auth-brand">
+            <span className="auth-brand-name">
+              <img className="auth-brand-logo" src={`${import.meta.env.BASE_URL}elite-logo-md.png`} alt="Elite" />
+              <small>student portal</small>
+            </span>
           </div>
-        )}
+          <h1 className="auth-title">Create your account</h1>
+          <p className="auth-sub">Join ELITE and book your first one-to-one lesson.</p>
 
-        {!done && (
-          <form onSubmit={submit}>
-            <div className="field">
-              <label htmlFor="name">Full name</label>
-              <input id="name" required value={form.name} onChange={set('name')} />
-            </div>
-            <div className="field">
-              <label htmlFor="email">Email</label>
-              <input id="email" type="email" required value={form.email} onChange={set('email')} />
-            </div>
-            <div className="field">
-              <label htmlFor="phone">Phone (optional)</label>
-              <input id="phone" value={form.phone} onChange={set('phone')} />
-            </div>
-            <div className="field">
-              <label htmlFor="password">Password</label>
-              <input
-                id="password"
-                type="password"
-                required
-                minLength={12}
-                value={form.password}
-                onChange={set('password')}
-              />
-              <p className="field-hint">At least 12 characters.</p>
-            </div>
-            <div className="field">
-              <label htmlFor="age">Age</label>
-              <input id="age" type="number" min={5} max={100} required value={form.age} onChange={set('age')} />
-            </div>
-            <div className="field">
-              <label htmlFor="grade">Class / grade</label>
-              <input id="grade" value={form.grade} onChange={set('grade')} />
-            </div>
+          {error && (
+            <div className="auth-notice is-error" role="alert">{error}</div>
+          )}
 
-            <button className="btn" disabled={busy}>
-              {busy ? 'Creating...' : 'Register'}
-            </button>
-          </form>
-        )}
+          {done ? (
+            <div className="auth-form">
+              <div className="auth-notice is-success">
+                Account created. You can now sign in to choose a teacher and request your first class.
+              </div>
+              <Link className="auth-submit auth-submit-link" to="/login">Go to student sign in</Link>
+            </div>
+          ) : (
+            <form onSubmit={submit} className="auth-form auth-grid">
+              <div className="auth-field auth-field--wide">
+                <label htmlFor="name">Full name</label>
+                <input id="name" required minLength={2} maxLength={80} placeholder="Your name" className="auth-input" value={form.name} onChange={set('name')} />
+              </div>
+              <div className="auth-field">
+                <label htmlFor="email">Email</label>
+                <input id="email" type="email" required placeholder="you@example.com" className="auth-input" value={form.email} onChange={set('email')} />
+              </div>
+              <div className="auth-field">
+                <label htmlFor="phone">Phone</label>
+                <input id="phone" pattern="[+0-9 ()-]{7,20}" placeholder="+919000000000" className="auth-input" value={form.phone} onChange={set('phone')} />
+                <p className="auth-hint">Optional, for class reminders.</p>
+              </div>
+              <div className="auth-field auth-field--wide">
+                <label htmlFor="password">Password</label>
+                <input id="password" type="password" required minLength={12} placeholder="At least 12 characters" className="auth-input" value={form.password} onChange={set('password')} />
+              </div>
+              <div className="auth-field">
+                <label htmlFor="age">Age</label>
+                <input id="age" type="number" min={5} max={100} required placeholder="Your age" className="auth-input" value={form.age} onChange={set('age')} />
+              </div>
+              <div className="auth-field">
+                <label htmlFor="grade">Class / grade</label>
+                <input id="grade" placeholder="e.g. Grade 9" className="auth-input" value={form.grade} onChange={set('grade')} />
+              </div>
+              <button className="auth-submit auth-field--wide" disabled={busy}>
+                {busy ? 'Creating...' : 'Create student account'}
+              </button>
+            </form>
+          )}
 
-        <p style={{ marginTop: 16, fontSize: 14 }}>
-          Already registered? <Link className="link" to="/login">Sign in</Link>
-        </p>
-        <p style={{ marginTop: 8, fontSize: 14 }}>
-          Teaching with us? <a className="link" href={teacherPortalUrl}>Use the teacher portal</a> with the account your administrator created.
-        </p>
+          <p className="auth-footer">
+            Already registered? <Link className="auth-link" to="/login">Sign in</Link>
+          </p>
+          <p className="auth-footer">
+            Teaching with us? <a className="auth-link" href={teacherPortalUrl}>Use the teacher portal</a> with the account your administrator created.
+          </p>
+        </div>
       </div>
     </div>
   )

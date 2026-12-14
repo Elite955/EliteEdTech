@@ -131,13 +131,23 @@ export function SchedulePage() {
             return (
               <div
                 key={dayStr}
-                className={`bg-white rounded-xl border ${isToday ? 'border-blue-300 ring-1 ring-blue-100' : 'border-slate-200'} min-h-[160px]`}
+                className={`bg-white rounded-xl border min-h-[160px] transition-all ${
+                  isToday
+                    ? 'schedule-day-today border-blue-500 ring-2 ring-blue-100 shadow-md'
+                    : 'border-slate-200'
+                }`}
               >
-                <div className={`px-4 py-3 border-b ${isToday ? 'bg-blue-50 border-blue-200' : 'bg-slate-50 border-slate-200'} rounded-t-xl`}>
-                  <p className={`text-xs font-semibold ${isToday ? 'text-blue-700' : 'text-slate-500'}`}>
-                    {day.toLocaleDateString('en-IN', { weekday: 'short' })}
-                  </p>
-                  <p className={`text-lg font-bold ${isToday ? 'text-blue-900' : 'text-slate-900'}`}>
+                <div className={`px-4 py-3 border-b rounded-t-xl ${
+                  isToday ? 'bg-blue-100 border-blue-200' : 'bg-slate-50 border-slate-200'
+                }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <p className={`text-xs font-semibold ${isToday ? 'text-blue-800' : 'text-slate-500'}`}>
+                      {day.toLocaleDateString('en-IN', { weekday: 'short' })}
+                    </p>
+                    {isToday && <span className="schedule-today-pill">Today</span>}
+                  </div>
+                  <p className={`text-lg font-bold ${isToday ? 'schedule-day-number' : 'text-slate-900'}`}>
                     {day.getDate()}
                   </p>
                 </div>

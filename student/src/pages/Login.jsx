@@ -11,6 +11,7 @@ export default function Login() {
   const { user, booting, login } = useAuth()
   const navigate = useNavigate()
   const [form, setForm] = useState({ email: '', password: '', rememberMe: false })
+  const [showPassword, setShowPassword] = useState(false)
   const [mfa, setMfa] = useState(null)
   const [code, setCode] = useState('')
   const [error, setError] = useState('')
@@ -96,44 +97,67 @@ export default function Login() {
     }
   }
 
-  return (
-    <div className="auth-wrap">
-      {busy && <EliteLoader label="Signing in" />}
-      <div className="card form-card">
-        <div className="auth-brand">
-          <span className="auth-brand-name"><img className="auth-brand-logo" src={`${import.meta.env.BASE_URL}elite-logo-md.png`} alt="Elite" /><small>student portal</small></span>
-        </div>
-        <h1>{mfa ? (mfa.setup ? 'Set up your authenticator' : 'Verify it’s you') : 'Welcome back'}</h1>
-        <p className="page-sub">
-          {mfa ? 'Enter the six-digit code from your authenticator app.' : 'Sign in to continue your one-to-one lessons.'}
-        </p>
+  const title = mfa ? (mfa.setup ? 'Set up your authenticator' : 'Verify it’s you') : 'Welcome back'
+  const subtitle = mfa
+    ? 'Enter the six-digit code from your authenticator app.'
+    : 'Sign in to continue your one-to-one lessons.'
 
-        {error && <div className="alert error">{error}</div>}
+  return (
+    <div className="auth-page">
+      {busy && <EliteLoader label="Signing in" />}
+      <div className="auth-card">
+        <div className="auth-brand">
+          <span className="auth-brand-name">
+            <img className="auth-brand-logo" src={`${import.meta.env.BASE_URL}elite-logo-md.png`} alt="Elite" />
+            <small>student portal</small>
+          </span>
+        </div>
+        <h1 className="auth-title">{title}</h1>
+        <p className="auth-sub">{subtitle}</p>
+
+        {error && (
+          <div className="auth-notice is-error" role="alert">{error}</div>
+        )}
 
         {!mfa ? (
-          <form onSubmit={submit}>
-            <div className="field">
+          <form onSubmit={submit} className="auth-form">
+            <div className="auth-field">
               <label htmlFor="email">Email</label>
               <input
                 id="email"
                 type="email"
                 required
+                autoFocus
+                placeholder="student@example.com"
+                className="auth-input"
                 value={form.email}
                 onChange={(e) => setForm({ ...form, email: e.target.value })}
               />
             </div>
-            <div className="field">
+            <div className="auth-field">
               <label htmlFor="password">Password</label>
-              <input
-                id="password"
-                type="password"
-                required
-                minLength={12}
-                value={form.password}
-                onChange={(e) => setForm({ ...form, password: e.target.value })}
-              />
+              <div className="auth-input-wrap">
+                <input
+                  id="password"
+                  type={showPassword ? 'text' : 'password'}
+                  required
+                  minLength={12}
+                  placeholder="••••••••••••"
+                  className="auth-input has-action"
+                  value={form.password}
+                  onChange={(e) => setForm({ ...form, password: e.target.value })}
+                />
+                <button
+                  type="button"
+                  className="auth-input-action"
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  onClick={() => setShowPassword((value) => !value)}
+                >
+                  <Icon name={showPassword ? 'eyeOff' : 'eye'} size={18} />
+                </button>
+              </div>
             </div>
-            <label className="checkline" htmlFor="rememberMe">
+            <label className="auth-remember" htmlFor="rememberMe">
               <input
                 id="rememberMe"
                 type="checkbox"
@@ -142,51 +166,51 @@ export default function Login() {
               />
               Remember me on this device
             </label>
-            <button className="btn" disabled={busy}>
+            <button className="auth-submit" disabled={busy}>
               {busy ? 'Signing in...' : 'Sign in'}
             </button>
           </form>
         ) : (
-          <form onSubmit={mfa.setup ? verify : reverify}>
+          <form onSubmit={mfa.setup ? verify : reverify} className="auth-form">
             {mfa.setup && (
-              <div className="alert info">
-                <p style={{ marginBottom: 8 }}>
-                  First sign-in: enroll your authenticator app by scanning this QR code.
-                </p>
+              <div className="auth-mfa">
+                <p>First sign-in: scan this QR code with your authenticator app.</p>
                 {mfa.otpAuthUrl && (
-                  <div style={{ background: '#fff', padding: 8, borderRadius: 8, width: 180 }}>
-                    <QRCodeSVG value={mfa.otpAuthUrl} size={164} level="M" />
+                  <div className="auth-qr">
+                    <QRCodeSVG value={mfa.otpAuthUrl} size={152} level="M" />
                   </div>
                 )}
                 {mfa.otpAuthUrl && manualSecret && (
-                  <div style={{ marginTop: 8 }}>
-                    <p className="mfa-secret-hint">
-                      Or in OneAuth choose &quot;Or enter code manually&quot; and paste this secret:
-                    </p>
-                    <div className="mfa-secret">{manualSecret}</div>
-                  </div>
+                  <>
+                    <p className="auth-hint">Or enter this code manually:</p>
+                    <code className="auth-secret">{manualSecret}</code>
+                  </>
                 )}
               </div>
             )}
-            <div className="field">
+            <div className="auth-field">
               <label htmlFor="code">Authenticator code</label>
               <input
                 id="code"
                 inputMode="numeric"
-                placeholder="6-digit code"
+                pattern="[0-9]*"
+                placeholder="000000"
+                maxLength={6}
                 required
+                autoFocus
+                className="auth-input auth-code"
                 value={code}
                 onChange={(e) => setCode(e.target.value)}
               />
             </div>
-            <button className="btn" disabled={busy}>
+            <button className="auth-submit" disabled={busy}>
               {busy ? 'Verifying...' : 'Verify & continue'}
             </button>
           </form>
         )}
 
-        <p style={{ marginTop: 16, fontSize: 14 }}>
-          New here? <Link className="link" to="/register">Create a student account</Link>
+        <p className="auth-footer">
+          New here? <Link className="auth-link" to="/register">Create a student account</Link>
         </p>
       </div>
     </div>
