@@ -15,8 +15,8 @@
 
   --color-slate-50: oklch(97.2% 0.008 250);
   --color-slate-100: oklch(95.2% 0.01 250);
-  --color-slate-200: oklch(90% 0.012 250);
-  --color-slate-300: oklch(84% 0.014 250);
+  --color-slate-200: oklch(86% 0.02 170);
+  --color-slate-300: oklch(78% 0.025 170);
   --color-slate-400: oklch(66% 0.02 250);
   --color-slate-500: oklch(50% 0.025 250);
   --color-slate-600: oklch(40% 0.03 250);
@@ -292,8 +292,9 @@ h3 {
   --ink: #1d2837;
   --ink-2: #3c4a5a;
   --muted: #667581;
-  --line: #dfe6e3;
-  --line-2: #bdccc7;
+  --line: #cfdcd7;
+  --line-2: #aec2bb;
+  --card-line: #a9c0b8;
   --surface: oklch(99% 0.004 78);
   --accent: #0ac775;
   --accent-ink: #067a4a;
@@ -307,8 +308,8 @@ h3 {
 
   --color-slate-50: oklch(97.8% 0.008 78);
   --color-slate-100: oklch(94.5% 0.014 78);
-  --color-slate-200: oklch(88% 0.02 78);
-  --color-slate-300: oklch(80% 0.025 250);
+  --color-slate-200: oklch(86% 0.02 170);
+  --color-slate-300: oklch(78% 0.025 170);
   --color-slate-400: oklch(66% 0.025 250);
   --color-slate-500: oklch(50% 0.025 250);
   --color-slate-600: oklch(38% 0.03 250);
@@ -980,7 +981,7 @@ th,
 
 /* Cards */
 .page-content .bg-white {
-  border-color: oklch(90% 0.012 250);
+  border-color: var(--card-line);
 }
 
 .page-content .bg-white:hover {
@@ -1087,8 +1088,8 @@ textarea:focus-visible {
   --color-blue-800: oklch(37% 0.14 155);
   --color-indigo-50: oklch(96% 0.02 160);
 
-  --color-slate-200: oklch(90% 0.012 250);
-  --color-slate-300: oklch(84% 0.014 250);
+  --color-slate-200: oklch(86% 0.02 170);
+  --color-slate-300: oklch(78% 0.025 170);
   --color-slate-400: oklch(58% 0.025 250);
   --color-slate-500: oklch(50% 0.025 250);
   --color-slate-700: oklch(36% 0.035 250);
@@ -1278,8 +1279,9 @@ textarea:focus-visible {
   --ink: #1d2837;
   --ink-2: #3c4a5a;
   --muted: #667581;
-  --line: #dfe6e3;
-  --line-2: #bdccc7;
+  --line: #cfdcd7;
+  --line-2: #aec2bb;
+  --card-line: #a9c0b8;
   --accent: #0ac775;
   --accent-bright: #21dc8b;
   --accent-ink: #067a4a;
@@ -1351,10 +1353,16 @@ a.bg-blue-600:hover,
 }
 
 .border-blue-200,
-.border-slate-200,
-.border-slate-300,
 .border-red-200 {
   border-color: var(--line) !important;
+}
+
+.border-slate-200 {
+  border-color: var(--card-line) !important;
+}
+
+.border-slate-300 {
+  border-color: var(--line-2) !important;
 }
 
 .bg-blue-50,

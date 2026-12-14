@@ -878,8 +878,9 @@ p {
 }
 
 .steps {
-  --step-gap: clamp(30px, 4.5vw, 64px);
-  --orb: clamp(186px, 19vw, 232px);
+  --step-gap: clamp(28px, 3.5vw, 48px);
+  --step-pad: clamp(24px, 2.6vw, 34px);
+  --preview-h: clamp(176px, 15vw, 198px);
   position: relative;
   width: 100%;
   max-width: 1120px;
@@ -892,7 +893,7 @@ p {
 .steps::before {
   content: "";
   position: absolute;
-  top: calc(50px + var(--orb) / 2);
+  top: calc(var(--step-pad) + 50px + var(--preview-h) / 2);
   right: 18%;
   left: 18%;
   z-index: 0;
@@ -906,9 +907,13 @@ p {
   flex-direction: column;
   align-items: center;
   min-height: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
+  padding: var(--step-pad) clamp(18px, 2vw, 26px) calc(var(--step-pad) + 2px);
+  border: 1px solid rgb(244 248 246 / 0.1);
+  border-radius: 18px;
+  background:
+    radial-gradient(circle at 50% -8%, rgb(10 199 117 / 0.16), transparent 48%),
+    var(--night);
+  box-shadow: 0 26px 60px -44px rgb(9 22 18 / 0.7);
   text-align: center;
 }
 
@@ -930,7 +935,7 @@ p {
 }
 
 .step-label {
-  color: var(--muted);
+  color: var(--night-muted);
   font-family: var(--font-ui);
   font-size: 0.63rem;
   font-weight: 700;
@@ -940,31 +945,29 @@ p {
 
 .step-graphic {
   position: relative;
-  width: var(--orb);
-  height: var(--orb);
+  width: 100%;
+  height: var(--preview-h);
   flex: 0 0 auto;
   overflow: hidden;
-  border: 7px solid var(--surface);
-  border-radius: 50%;
+  border: 1px solid rgb(244 248 246 / 0.16);
+  border-radius: 12px;
   background: var(--paper-2);
-  box-shadow:
-    0 0 0 1px var(--line),
-    0 28px 52px -32px rgb(18 38 33 / 0.45);
+  box-shadow: 0 18px 36px -28px rgb(0 0 0 / 0.65);
   transition:
     transform 260ms var(--ease-out),
+    border-color 260ms ease,
     box-shadow 260ms ease;
 }
 
 .step-card:hover .step-graphic {
-  transform: translateY(-5px);
-  box-shadow:
-    0 0 0 1px color-mix(in oklab, var(--accent), var(--line) 45%),
-    0 34px 58px -30px rgb(18 38 33 / 0.5);
+  transform: translateY(-4px);
+  border-color: color-mix(in oklab, var(--accent), transparent 35%);
+  box-shadow: 0 24px 46px -26px rgb(0 0 0 / 0.7);
 }
 
 .step-card h3 {
   margin: 24px 0 9px;
-  color: var(--ink);
+  color: var(--surface);
   font-family: var(--font-ui);
   font-size: clamp(1.08rem, 1.5vw, 1.26rem);
   font-weight: 700;
@@ -973,7 +976,7 @@ p {
 
 .step-card p {
   max-width: 31ch;
-  color: var(--muted);
+  color: var(--night-soft);
   font-size: 0.88rem;
   line-height: 1.68;
 }
@@ -981,7 +984,7 @@ p {
 .step-card:not(:last-child)::after {
   content: "→";
   position: absolute;
-  top: calc(50px + var(--orb) / 2);
+  top: calc(var(--step-pad) + 50px + var(--preview-h) / 2);
   right: calc(var(--step-gap) / -2);
   z-index: 2;
   padding: 0 4px;
@@ -1002,11 +1005,11 @@ p {
 }
 
 .teacher-browser-bar {
-  height: 34px;
+  height: 38px;
   display: flex;
   align-items: center;
-  gap: 5px;
-  padding: 0 12px;
+  gap: 6px;
+  padding: 0 14px;
   border-bottom: 1px solid var(--line);
   background: var(--surface);
 }
@@ -1024,7 +1027,7 @@ p {
   overflow: hidden;
   color: var(--ink-2);
   font-family: var(--font-ui);
-  font-size: 0.57rem;
+  font-size: 0.62rem;
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1034,29 +1037,29 @@ p {
   margin-left: auto;
   color: var(--accent-ink);
   font-family: var(--font-ui);
-  font-size: 0.48rem;
+  font-size: 0.52rem;
   font-weight: 700;
   white-space: nowrap;
 }
 
 .teacher-browser-body {
   display: grid;
-  gap: 8px;
-  padding: 12px;
+  gap: 10px;
+  padding: 14px;
 }
 
 .teacher-browser-search {
-  height: 29px;
+  height: 34px;
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 0 9px;
+  gap: 7px;
+  padding: 0 11px;
   border: 1px solid var(--line-2);
   border-radius: 3px;
   background: var(--surface);
-  color: var(--muted);
+  color: var(--ink-2);
   font-family: var(--font-ui);
-  font-size: 0.6rem;
+  font-size: 0.65rem;
   font-weight: 500;
 }
 
@@ -1074,13 +1077,13 @@ p {
 
 .teacher-browser-results i {
   position: relative;
-  height: 70px;
+  height: 78px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: flex-end;
-  gap: 4px;
-  padding: 6px 3px;
+  gap: 5px;
+  padding: 8px 4px;
   border: 1px solid var(--line);
   border-radius: 3px;
   background: var(--surface);
@@ -1090,9 +1093,9 @@ p {
 
 .teacher-browser-results i b {
   position: absolute;
-  top: 9px;
-  width: 30px;
-  height: 30px;
+  top: 10px;
+  width: 34px;
+  height: 34px;
   display: grid;
   place-items: center;
   border-radius: 50%;
@@ -1105,7 +1108,7 @@ p {
 
 .teacher-browser-results i span {
   font-family: var(--font-ui);
-  font-size: 0.44rem;
+  font-size: 0.5rem;
   font-weight: 600;
   text-transform: uppercase;
 }
@@ -1117,12 +1120,12 @@ p {
 
 .booking-calendar {
   display: grid;
-  grid-template-rows: 32px minmax(0, 1fr);
-  align-content: center;
+  grid-template-rows: 40px minmax(0, 1fr);
+  align-content: stretch;
   gap: 0;
-  padding: 16px;
+  padding: 18px;
   background:
-    linear-gradient(var(--surface), var(--surface)) 16px 16px / calc(100% - 32px) calc(100% - 32px) no-repeat,
+    linear-gradient(var(--surface), var(--surface)) 18px 18px / calc(100% - 36px) calc(100% - 36px) no-repeat,
     #e8f6ef;
 }
 
@@ -1136,9 +1139,9 @@ p {
   align-items: center;
   border: 1px solid var(--line);
   border-bottom: 0;
-  color: var(--muted);
+  color: var(--ink-2);
   font-family: var(--font-ui);
-  font-size: 0.48rem;
+  font-size: 0.53rem;
   font-weight: 600;
   text-align: center;
 }
@@ -1170,9 +1173,9 @@ p {
   display: grid;
   place-items: center;
   background: var(--surface);
-  color: var(--muted);
+  color: var(--ink-2);
   font-family: var(--font-ui);
-  font-size: 0.5rem;
+  font-size: 0.56rem;
   font-style: normal;
 }
 
@@ -1184,17 +1187,17 @@ p {
 }
 
 .booking-calendar-grid i.selected b {
-  font-size: 0.42rem;
+  font-size: 0.46rem;
   text-transform: uppercase;
 }
 
 .class-preview {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 28px;
-  gap: 7px;
-  padding: 14px;
-  border-color: var(--night);
-  background: var(--night);
+  grid-template-columns: minmax(0, 1fr) 40px;
+  gap: 10px;
+  padding: 18px;
+  border-color: rgb(244 248 246 / 0.16);
+  background: linear-gradient(145deg, #243449, #16212f);
 }
 
 .class-preview-video {
@@ -1211,12 +1214,12 @@ p {
   position: absolute;
   left: 50%;
   bottom: 19%;
-  width: 38px;
-  height: 48px;
+  width: 48px;
+  height: 60px;
   transform: translateX(-50%);
   border-radius: 20px 20px 6px 6px;
   background: var(--accent-soft);
-  box-shadow: 0 -26px 0 -8px var(--night-soft);
+  box-shadow: 0 -32px 0 -10px var(--night-soft);
 }
 
 .class-preview-name {
@@ -1240,8 +1243,8 @@ p {
 }
 
 .class-preview-tools i {
-  width: 28px;
-  height: 28px;
+  width: 40px;
+  height: 40px;
   border: 1px solid rgb(244 248 246 / 0.18);
   border-radius: 3px;
   background: rgb(244 248 246 / 0.08);
@@ -1819,7 +1822,7 @@ p {
   .steps {
     grid-template-columns: 1fr;
     max-width: 450px;
-    gap: 38px;
+    gap: 18px;
   }
 
   .steps::before,
@@ -1828,19 +1831,17 @@ p {
   }
 
   .step-card {
-    padding-bottom: 30px;
-    border-bottom: 1px solid var(--line);
+    --step-pad: 26px;
+    padding: var(--step-pad) 20px calc(var(--step-pad) + 2px);
   }
 
   .step-card:last-child {
-    padding-bottom: 0;
-    border-bottom: 0;
+    padding-bottom: calc(var(--step-pad) + 2px);
+    border-bottom: 1px solid rgb(244 248 246 / 0.1);
   }
 
   .step-graphic {
-    --orb: 220px;
-    width: 220px;
-    height: 220px;
+    height: 190px;
   }
 
   .portals {
@@ -2042,9 +2043,7 @@ p {
   }
 
   .step-graphic {
-    --orb: 200px;
-    width: 200px;
-    height: 200px;
+    height: 184px;
   }
 
   .statement-inner {

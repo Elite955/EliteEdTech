@@ -5,8 +5,9 @@
   --ink: #1d2837;
   --ink-2: #3c4a5a;
   --muted: #667581;
-  --line: #dfe6e3;
-  --line-2: #bdccc7;
+  --line: #cfdcd7;
+  --line-2: #aec2bb;
+  --card-line: #a9c0b8;
   --surface: #ffffff;
   --accent: #0ac775;
   --accent-bright: #21dc8b;
@@ -33,7 +34,7 @@
   --blue: var(--accent-ink);
   --green: var(--good);
   --red: var(--bad);
-  --border: var(--line);
+  --border: var(--card-line);
   --surface-legacy: var(--surface);
 }
 
@@ -243,7 +244,7 @@ tbody tr:hover { background: var(--paper-2); }
 .permission-count { padding: 5px 8px; color: var(--accent-ink); background: var(--paper-3); border-radius: 10px; font-size: 12px; white-space: nowrap; }
 
 .dialog-backdrop { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 20px; background: rgba(16, 25, 50, .47); backdrop-filter: blur(2px); }
-.dialog { width: min(490px, 100%); max-height: min(90vh, 760px); overflow: auto; padding: 22px; background: var(--surface); border: 1px solid rgba(255,255,255,.7); border-radius: 13px; box-shadow: 0 24px 80px rgba(12,21,48,.25); }
+.dialog { width: min(490px, 100%); max-height: min(90vh, 760px); overflow: auto; padding: 22px; background: var(--surface); border: 1px solid var(--card-line); border-radius: 13px; box-shadow: 0 24px 80px rgba(12,21,48,.25); }
 .dialog-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 17px; }
 .dialog-heading h3 { margin: 5px 0 0; color: var(--ink); font: 700 18px/1.3 var(--font-display); }
 .dialog-form { display: grid; gap: 11px; }
@@ -267,7 +268,14 @@ tbody tr:hover { background: var(--paper-2); }
 .brand-copy h1 { max-width: 470px; margin: 16px 0 16px; font-size: clamp(36px, 3.8vw, 50px); line-height: 1.12; font-weight: 650; letter-spacing: -1.6px; }
 .brand-copy p { max-width: 390px; color: var(--night-soft); font-size: 17px; line-height: 1.75; }
 .login-panel { display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 42px 38px 20px; }
-.login-card { width: min(380px, 100%); }
+.login-card {
+  width: min(410px, 100%);
+  padding: 30px 28px 26px;
+  background: var(--surface);
+  border: 1px solid var(--card-line);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+}
 .login-card > .eyebrow { color: var(--muted); }
 .login-card h2 { margin: 8px 0 7px; color: var(--ink); font-size: 27px; line-height: 1.25; font-weight: 650; letter-spacing: -.8px; }
 .login-intro { margin: 0 0 23px; color: var(--muted); font-size: 16px; line-height: 1.6; }
@@ -467,7 +475,7 @@ th {
 
 .stat-card, .panel, .mini-stat, .dashboard-date, .date-chip, .panel-period {
   background: var(--surface);
-  border-color: var(--line);
+  border-color: var(--card-line);
 }
 .stat-card, .panel { box-shadow: 0 1px 2px oklch(15% 0.008 70 / 0.05); }
 .stat-card strong, .page-intro h2, .topbar h1 { color: var(--ink); }
@@ -510,7 +518,7 @@ tbody tr:hover { background: var(--paper-2); }
   box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent), transparent 82%);
 }
 .role-portal-page, .reset-page, .app-loading { background: var(--paper); }
-.role-portal-card, .reset-card, .dialog { background: var(--surface); border-color: var(--line); box-shadow: var(--shadow); }
+.role-portal-card, .reset-card, .dialog { background: var(--surface); border-color: var(--card-line); box-shadow: var(--shadow); }
 .dialog-backdrop { background: oklch(15% 0.008 70 / 0.48); }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1091,8 +1099,9 @@ table tbody tr:hover {
   --ink: #1d2837;
   --ink-2: #3c4a5a;
   --muted: #667581;
-  --line: #dfe6e3;
-  --line-2: #bdccc7;
+  --line: #cfdcd7;
+  --line-2: #aec2bb;
+  --card-line: #a9c0b8;
   --accent: #0ac775;
   --accent-bright: #21dc8b;
   --accent-ink: #067a4a;
@@ -1103,7 +1112,7 @@ table tbody tr:hover {
   --night-muted: #8b9b98;
   --navy: var(--night);
   --blue: var(--accent-ink);
-  --border: var(--line);
+  --border: var(--card-line);
   --shadow: 0 1px 2px rgb(18 35 30 / 0.06), 0 20px 44px -28px rgb(18 35 30 / 0.28);
 }
 

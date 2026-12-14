@@ -9,6 +9,58 @@ function formatBytes(bytes) {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
 }
 
+function hostLabel(url) {
+  try {
+    return new URL(url).hostname.replace(/^www\./, '')
+  } catch {
+    return 'External link'
+  }
+}
+
+function fileKind(material) {
+  const mime = material.mime_type || ''
+  if (mime === 'application/pdf') return 'PDF'
+  if (mime.startsWith('image/')) return 'Image'
+  if (mime.startsWith('video/')) return 'Video'
+  if (mime.startsWith('audio/')) return 'Audio'
+  if (mime.includes('word')) return 'Document'
+  if (mime.includes('sheet') || mime.includes('csv')) return 'Spreadsheet'
+  if (mime.includes('presentation')) return 'Slides'
+  if (mime.startsWith('text/')) return 'Text file'
+  const extension = material.filename?.split('.').pop()
+  return extension ? extension.toUpperCase() : 'File'
+}
+
+function materialMeta(material) {
+  if (material.external_url) {
+    return [material.description, hostLabel(material.external_url)].filter(Boolean).join(' · ')
+  }
+  return [fileKind(material), material.size_bytes ? formatBytes(material.size_bytes) : ''].filter(Boolean).join(' · ')
+}
+
+function ResourceIcon({ external }) {
+  return external ? (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M10 13a5 5 0 0 0 7.54.54l2.92-2.92a5 5 0 0 0-7.07-7.07l-1.67 1.67" />
+      <path d="M14 11a5 5 0 0 0-7.54-.54L3.54 13.4a5 5 0 0 0 7.07 7.07l1.67-1.67" />
+    </svg>
+  ) : (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+      <path d="M14 2v6h6" />
+    </svg>
+  )
+}
+
+function OpenIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M7 17 17 7" />
+      <path d="M7 7h10v10" />
+    </svg>
+  )
+}
+
 export default function ClassResourcesPanel({ sessionId, teacherName }) {
   const [tab, setTab] = useState('materials')
   const [materials, setMaterials] = useState([])
@@ -127,31 +179,46 @@ export default function ClassResourcesPanel({ sessionId, teacherName }) {
       {tab === 'materials' ? (
         <ul className="class-resources-list">
           {materials.length === 0 && <li className="class-resources-empty">Your teacher has not added materials yet.</li>}
-          {materials.map((material) => (
-            <li key={material.id}>
-              <div className="class-resources-item">
-                <span className="class-resources-mark" aria-hidden="true">{material.external_url ? 'L' : 'F'}</span>
-                <div>
-                  <strong>{material.title}</strong>
-                  <span>{material.description || material.external_url || `${material.filename} - ${formatBytes(material.size_bytes)}`}</span>
+          {materials.map((material) => {
+            const external = Boolean(material.external_url)
+            const meta = materialMeta(material)
+            return (
+              <li key={material.id}>
+                <div className="class-resources-item">
+                  <span className={`class-resources-mark${external ? ' is-link' : ''}`} aria-hidden="true">
+                    <ResourceIcon external={external} />
+                  </span>
+                  <div className="class-resources-copy">
+                    <strong className="class-resources-title">{material.title}</strong>
+                    <span className="class-resources-meta" title={material.external_url || material.filename || meta}>{meta}</span>
+                  </div>
+                  {material.has_file ? (
+                    <a
+                      className="class-resources-action"
+                      href={apiUrl(`/sessions/${sessionId}/materials/${material.id}/file`)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`Open ${material.title}`}
+                    >
+                      <span>Open</span>
+                      <OpenIcon />
+                    </a>
+                  ) : material.external_url ? (
+                    <a
+                      className="class-resources-action"
+                      href={material.external_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`Open ${material.title}`}
+                    >
+                      <span>Open</span>
+                      <OpenIcon />
+                    </a>
+                  ) : null}
                 </div>
-                {material.has_file ? (
-                  <a
-                    className="class-resources-action"
-                    href={apiUrl(`/sessions/${sessionId}/materials/${material.id}/file`)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    Open
-                  </a>
-                ) : material.external_url ? (
-                  <a className="class-resources-action" href={material.external_url} target="_blank" rel="noopener noreferrer">
-                    Open
-                  </a>
-                ) : null}
-              </div>
-            </li>
-          ))}
+              </li>
+            )
+          })}
         </ul>
       ) : (
         <div className="class-resources-chat">
