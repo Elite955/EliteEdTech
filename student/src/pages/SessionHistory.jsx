@@ -32,6 +32,7 @@ export default function SessionHistory() {
   const [joining, setJoining] = useState(null)
   const [resourcesFor, setResourcesFor] = useState(null)
   const [now, setNow] = useState(Date.now())
+  const [retry, setRetry] = useState(0)
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 1000)
@@ -59,7 +60,7 @@ export default function SessionHistory() {
       window.clearInterval(timer)
       window.removeEventListener('focus', loadSessions)
     }
-  }, [])
+  }, [retry])
 
   async function openSession(session) {
     await recordAttendance(session.session_id, 'join')
@@ -76,12 +77,33 @@ export default function SessionHistory() {
       <h1>Session history</h1>
       <p className="page-sub">Attendance, duration and meeting links for every class. Recordings appear only when consent was given.</p>
 
-      {err && <div className="alert error">{err}</div>}
+      {err && sessions !== null && <div className="alert error" role="alert">{err}</div>}
 
       {sessions === null ? (
-        <div className="loading">Loading sessions...</div>
+        err ? (
+          <div className="card empty data-error" role="alert">
+            <strong>We couldn’t load your sessions.</strong>
+            <p>{err}</p>
+            <button
+              type="button"
+              className="btn small ghost"
+              onClick={() => {
+                setErr('')
+                setRetry((value) => value + 1)
+              }}
+            >
+              Try again
+            </button>
+          </div>
+        ) : (
+          <div className="loading" role="status">Loading sessions…</div>
+        )
       ) : sessions.length === 0 ? (
-        <div className="empty">No sessions yet.</div>
+        <div className="card empty data-empty">
+          <strong>No sessions yet</strong>
+          <p>Your scheduled and completed classes will appear here.</p>
+          <Link className="btn small" to="/teachers">Browse teachers →</Link>
+        </div>
       ) : (
         <div className="slist">
           {sessions.map((s) => {
