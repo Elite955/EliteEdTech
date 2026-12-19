@@ -103,8 +103,24 @@ export default function Login() {
     : 'Sign in to continue your one-to-one lessons.'
 
   return (
-    <div className="auth-page">
+    <div className="auth-page auth-page--student-login">
       {busy && <EliteLoader label="Signing in" />}
+      <aside className="auth-story" aria-label="Student learning tools">
+        <p className="auth-story-eyebrow"><span aria-hidden="true" /> Your learning space</p>
+        <h2>Make every lesson count.</h2>
+        <p className="auth-story-copy">
+          Find the right teacher, choose a time that works, and keep your learning journey together.
+        </p>
+        <ol className="auth-story-steps">
+          <li><span>01</span><strong>Find a teacher</strong></li>
+          <li><span>02</span><strong>Book your lesson</strong></li>
+          <li><span>03</span><strong>Keep making progress</strong></li>
+        </ol>
+        <div className="auth-story-note">
+          <span aria-hidden="true">✓</span>
+          Bookings, sessions, and payments—all in one place.
+        </div>
+      </aside>
       <div className="auth-card">
         <div className="auth-brand">
           <span className="auth-brand-name">

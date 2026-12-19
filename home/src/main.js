@@ -154,6 +154,31 @@ if (testimonialCarousel) {
 const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 const masthead = document.querySelector('.masthead')
+const heroWave = document.querySelector('.hero-wave')
+
+if (heroWave && !prefersReducedMotion) {
+  let waveScrollScheduled = false
+
+  const updateWave = () => {
+    const scrollProgress = Math.min(window.scrollY / 100, 1)
+    heroWave.style.setProperty('--wave-drift-back', `${scrollProgress * -18}px`)
+    heroWave.style.setProperty('--wave-drift-middle', `${scrollProgress * 21}px`)
+    heroWave.style.setProperty('--wave-drift-front', `${scrollProgress * -24}px`)
+    waveScrollScheduled = false
+  }
+
+  window.addEventListener(
+    'scroll',
+    () => {
+      if (waveScrollScheduled) return
+      waveScrollScheduled = true
+      window.requestAnimationFrame(updateWave)
+    },
+    { passive: true },
+  )
+
+  updateWave()
+}
 
 if (masthead && !prefersReducedMotion) {
   let lastScrollY = window.scrollY

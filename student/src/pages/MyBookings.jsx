@@ -18,7 +18,10 @@ export default function MyBookings() {
   const load = () =>
     api
       .get('/bookings/mine')
-      .then((res) => setBookings(res.bookings || []))
+      .then((res) => {
+        setBookings(res.bookings || [])
+        setErr('')
+      })
       .catch((e) => setErr(e.message))
 
   useEffect(() => {
@@ -59,14 +62,24 @@ export default function MyBookings() {
       <h1>My bookings</h1>
       <p className="page-sub">Track every request from pending approval to completed class.</p>
 
-      {err && <div className="alert error">{err}</div>}
+      {err && bookings !== null && <div className="alert error" role="alert">{err}</div>}
       {note && <div className="alert success">{note}</div>}
 
       {bookings === null ? (
-        <div className="loading">Loading bookings…</div>
+        err ? (
+          <div className="card empty data-error" role="alert">
+            <strong>We couldn’t load your bookings.</strong>
+            <p>{err}</p>
+            <button type="button" className="btn small ghost" onClick={load}>Try again</button>
+          </div>
+        ) : (
+          <div className="loading" role="status">Loading bookings…</div>
+        )
       ) : bookings.length === 0 ? (
-        <div className="card empty">
-          No bookings yet. <Link className="link" to="/teachers">Browse teachers</Link> to request your first slot.
+        <div className="card empty data-empty">
+          <strong>No bookings yet</strong>
+          <p>Browse teachers and request a time for your first lesson.</p>
+          <Link className="btn small" to="/teachers">Browse teachers →</Link>
         </div>
       ) : (
         <div className="slist">
